@@ -604,6 +604,13 @@
                     </StackPanel>
                   </Border>
 
+                  <Border IsVisible="{Binding DraftIsGraph}" Background="#1b2940" BorderBrush="#2f4770" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding DraftGraphText}" FontSize="11.5" Foreground="#cbd5ee" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Loc.PresetGraphHint}" FontSize="10.5" Foreground="#8f9cbd" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+
                   <StackPanel Spacing="6" IsVisible="{Binding ShowDraftSteps}">
                     <Grid ColumnDefinitions="*,Auto">
                       <TextBlock Classes="section" Text="{Binding Loc.PresetStepsTitle}" FontSize="10.5" Foreground="#9fb0d6" VerticalAlignment="Center" />

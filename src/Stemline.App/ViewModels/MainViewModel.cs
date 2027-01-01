@@ -1058,9 +1058,7 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 ct.ThrowIfCancellationRequested();
 
-                song.ConfigureSteps(activePreset.IsMvsepPreset
-                    ? [L.T("PresetsButton") + " #" + activePreset.MvsepPresetId]
-                    : activePreset.Steps.Select(s => string.IsNullOrWhiteSpace(s.ModelName) ? $"Model {s.ModelId}" : s.ModelName).ToList());
+                song.ConfigureSteps(StageTitlesFor(activePreset));
                 song.SetRunning();
                 SelectedSong = song;
                 UpdatePipeline();

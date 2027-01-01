@@ -103,19 +103,27 @@ Step 1 receives the input song. Each later step receives the main output of the 
 - **Copy** duplicates the selected preset.
 - **Delete** removes it (the last remaining preset cannot be deleted).
 - **Move up / Move down** change the order.
-- **Export JSON** writes a `stemline-preset` file that you can share.
-- **Import JSON / MVSep link** accepts a Stemline preset JSON, an MVSep preset link (`https://mvsep.com/presets?load=ID`) or `{"preset_id": ID}`.
+- **Export JSON** writes an MVSep preset graph file (`{ "name": "...", "graph": { "version": 1, "nodes": {...}, "edges": [...] } }`). You can share it, import it into MVSep's web preset editor, or import it into Stemline again (round-trip).
+- **Import JSON / MVSep link** accepts an MVSep preset graph JSON (exported from the MVSep web preset editor), an older Stemline `stemline-preset` step JSON, an MVSep preset link (`https://mvsep.com/presets?load=ID`) or `{"preset_id": ID}`.
 - Presets and slot assignments are stored in `%APPDATA%\Stemline\presets.json`.
+
+### Graph presets
+
+- Node types in an MVSep graph: `input` (source, output port `out`), `algorithm` (`params.render_id` = MVSep `sep_type`, `params.options` object or `[]`; options use MVSep keys such as `model_type` and are mapped to `add_optN` when a job runs), `ensemble` (`inputs`, space-separated `weights`, `mode: avg_wave`; inputs `in1…inN`, output `out`), `output` (`label`; input `in`). `pos` is editor layout only.
+- Parallel branches run in dependency order. An `ensemble` node mixes its inputs sample by sample as a weighted average (`avg_wave`) into a 16-bit WAV on your computer. Inputs must be WAV (16/24/32-bit PCM or 32-bit float) with the same sample rate, channels and length; FLAC inputs are not supported for ensemble.
+- Every `output` node is saved in the song folder under its `label` (for example `vocals.wav`, `instrumental.wav`); the extension follows the source file.
+- Intermediate algorithm files stay in `temps\NN - <model>.<ext>` (extra ports add ` (instrumental)` / ` (other)`); ensemble results are saved as `temps\NN - ensemble - <output label>.wav`.
+- Selecting a graph preset in the editor shows a read-only summary and its node counts. You can rename, copy, delete, reorder, assign to a slot, run and export it. To change the graph topology, edit the preset in MVSep's editor or in the JSON file and import it again.
 
 ### Import errors
 
-A broken or incomplete file shows a clear message in the dialog: empty file, invalid JSON, missing steps, invalid step/model id, or an unsupported preset format. Accepted aliases for step fields: `modelId` / `model_id` / `sep_type`, `modelName` / `model_name` / `name`, `outputFormat` / `output_format`, and `add_opt1…` either under `options` or at the top level of the step.
+A broken or incomplete file shows a clear message in the dialog: empty file, invalid JSON, unknown node type, unsupported graph version, missing input or output node, missing/invalid port, duplicate connection, cycles, invalid ensemble weights or mode, invalid/duplicate output label, missing steps, invalid step/model id, or an unsupported preset format. Older Stemline step aliases are still accepted: `modelId` / `model_id` / `sep_type`, `modelName` / `model_name` / `name`, `outputFormat` / `output_format`, and `add_opt1…` either under `options` or at the top level of the step.
 
 ### MVSep preset compatibility
 
-- **Runs on your MVSep account by `preset_id`:** import a link or `{"preset_id": ID}`. The preset has no local steps; when run, Stemline sends `preset_id` with the audio file and saves every output node into the song folder. This uses the MVSep account's own saved preset and credits.
-- **MVSep web preset export files are not parsed.** MVSep's preset editor (`mvsep.com/presets`) requires a signed-in MVSep account and its export/import file format is not publicly documented. Stemline does not guess the format; such a file is rejected with an unsupported-format or no-steps error.
-- `preset_id` is the verified MVSep API feature (MVSep full API docs, `POST /api/separation/create`).
+- **MVSep web preset graph JSON (import and export):** supported. Graph presets run locally in Stemline: each algorithm node creates a MVSep job on your account and uses your credits. Options imported from MVSep (`model_type` etc.) are preserved on export and mapped to `add_optN` when a job runs.
+- **Runs on your MVSep account by `preset_id`:** import a link or `{"preset_id": ID}`. The preset has no local graph; when run, Stemline sends `preset_id` with the audio file and saves every returned stem into the song folder. This uses the MVSep account's own saved preset and credits. This behavior is unchanged.
+- Known limits: ensemble modes other than `avg_wave` are rejected with a clear message; FLAC cannot be used as an ensemble input.
 
 ## 7. Troubleshooting
 
@@ -128,6 +136,6 @@ A broken or incomplete file shows a clear message in the dialog: empty file, inv
 
 ## 8. Notes
 
-- Every step uses one MVSep job and the account's credits.
+- Every step and every algorithm node in a graph uses one MVSep job and the account's credits.
 - Models with special inputs (matchering target/reference, no-upload text models) are listed but Stemline only sends one audio file; matchering and no-upload models may not be usable from Stemline.
 - Run one test song after installing to confirm your account, key, server and chosen preset.

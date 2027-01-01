@@ -120,6 +120,10 @@ public sealed class SongCheckpoint
 
     /// <summary>MVSep preset_id ile çalıştırılan işler için tek aşamalı kayıt.</summary>
     public List<StageCheckpoint> Stages { get; set; } = [];
+
+    /// <summary>Graf presetlerinde düğüm çıkışları: "düğümId:port" → dosya yolu.</summary>
+    public Dictionary<string, string> GraphOutputs { get; set; } = [];
+
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 
     public static SongCheckpoint Create(string inputPath, Preset? preset = null)
@@ -139,6 +143,8 @@ public sealed class SongCheckpoint
     public static List<string> StepIds(Preset? preset)
     {
         preset ??= Preset.Default;
+        if (preset.Graph != null)
+            return preset.Graph.Nodes.Where(n => n.Type != GraphNodeType.Input).Select(n => n.Id).ToList();
         if (preset.MvsepPresetId.HasValue) return ["mvsep-preset"];
         if (IsStandardChain(preset)) return Chain.Steps.Select(s => s.Id).ToList();
         return Enumerable.Range(0, preset.Steps.Count).Select(i => $"step{i}").ToList();
@@ -155,6 +161,16 @@ public sealed class SongCheckpoint
     }
 
     public StageCheckpoint Stage(string id) => Stages.First(s => s.Id == id);
+
+    /// <summary>Kimliğe göre aşama kaydını bulur; yoksa ekler (graf düğümleri).</summary>
+    public StageCheckpoint StageFor(string id)
+    {
+        var stage = Stages.FirstOrDefault(s => s.Id == id);
+        if (stage != null) return stage;
+        stage = new StageCheckpoint { Id = id };
+        Stages.Add(stage);
+        return stage;
+    }
 
     public bool MatchesSource(FileInfo info) =>
         string.Equals(InputPath, info.FullName, StringComparison.OrdinalIgnoreCase) &&

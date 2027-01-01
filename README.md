@@ -1,13 +1,13 @@
 # Stemline
 
-A standalone Windows 10/11 desktop app that builds custom vocal-separation chains from the MVSep API. Pick any model from MVSep's live catalogue, add your own add_opt options, save chains as presets, run them from quick slots, and share presets as JSON files.
+A standalone Windows 10/11 desktop app that builds custom vocal-separation chains from the MVSep API. Pick any model from MVSep's live catalogue, add your own add_opt options, save chains as presets, run them from quick slots, and exchange presets with MVSep's web preset editor as graph JSON files.
 
 ![Main window](artifacts/ui-main.png)
 
 ## Download
 
 1. Open the [Releases](https://github.com/QuityRolled/Stemline/releases/latest) page.
-2. Download `Stemline.exe` (v1.2.0, single file, no .NET install needed).
+2. Download `Stemline.exe` (v1.3.0, single file, no .NET install needed).
 3. Double-click the exe.
 
 > The exe is unsigned, so Windows SmartScreen may show a warning. Choose **More info → Run anyway**.
@@ -34,29 +34,46 @@ See [docs/SETUP.md](docs/SETUP.md) for the full installation and usage guide.
 - **Preset maker:** add steps in order. Each step is model + add_opt options + output format (`WAV 16-bit` = 1 or `FLAC 16-bit` = 2). Save with a name. Step 1 is the input separation; each later step takes the previous step's output as its input.
 - **Quick slots 1–9:** click an empty slot to assign the selected preset. Click a filled slot to select that preset and start the queue (or, if the list is empty, to select it and show a hint).
 - **Manage presets:** copy, delete, reorder (move up/down), rename (edit the name and use **Save changes**), **Save as new**, and assign to a slot. Presets and slots are stored in `%APPDATA%\Stemline\presets.json`.
-- **Import/export JSON:** **Export JSON** writes a `stemline-preset` file (format version 1):
+- **Preset files (MVSep graph JSON):** **Export JSON** writes the same graph format that MVSep's web preset editor exports, so the file can be imported back into Stemline or into MVSep (and MVSep graphs can be imported here):
 
   ```json
   {
-    "format": "stemline-preset",
-    "formatVersion": 1,
     "name": "My chain",
-    "steps": [
-      { "modelId": 20, "modelName": "Demucs4 HT", "options": { "add_opt1": "0" }, "outputFormat": 1 },
-      { "modelId": 138, "modelName": "DeEffect vocals by gilliaan", "options": {}, "outputFormat": 1 }
-    ]
+    "graph": {
+      "version": 1,
+      "nodes": {
+        "n0": { "type": "input", "pos": [40, 300], "params": {} },
+        "n1": { "type": "algorithm", "pos": [320, 80], "params": { "render_id": 20, "options": { "model_type": "0" } } },
+        "n2": { "type": "algorithm", "pos": [320, 300], "params": { "render_id": 138, "options": [] } },
+        "n3": { "type": "ensemble", "pos": [680, 180], "params": { "inputs": 2, "weights": "1 1", "mode": "avg_wave" } },
+        "n4": { "type": "output", "pos": [960, 180], "params": { "label": "vocals" } }
+      },
+      "edges": [
+        { "from": ["n0", "out"], "to": ["n1", "in"] },
+        { "from": ["n1", "vocals"], "to": ["n2", "in"] },
+        { "from": ["n2", "vocals"], "to": ["n3", "in1"] },
+        { "from": ["n1", "instrum"], "to": ["n3", "in2"] },
+        { "from": ["n3", "out"], "to": ["n4", "in"] }
+      ]
+    }
   }
   ```
 
-  Sharing a preset = giving this JSON file to someone else. Import also accepts `sep_type` / `model_id`, `output_format`, top-level `add_opt1…` fields and nested `options`. Broken or incomplete files show a clear error (invalid JSON, missing steps, invalid step/model id, unsupported format).
+  A linear Stemline chain is exported as an equivalent graph (input → algorithm steps → `Vocal` / `Instrumental` outputs). FLAC steps keep `output_format: 2` in the algorithm params. `pos` is editor layout only. Importing the exported file gives an equivalent graph (round-trip). Older Stemline `stemline-preset` step files are still accepted on import. Broken or incomplete files show a clear error: invalid JSON, unknown node type, missing input/output, missing or invalid port, duplicate connection, weights/mode errors, cycles, or invalid output label.
 
-### MVSep preset compatibility (what is supported and what is not)
+### Graph presets (parallel branches and ensembles)
 
-Verified against MVSep's public full API documentation (`https://www.mvsep.com/en/full_api`) and live algorithm list on 2027-01-01:
+- Import an MVSep graph JSON exported from the MVSep web preset editor (`{ "name": "...", "graph": { "version": 1, "nodes": {...}, "edges": [...] } }`).
+- Node types: `input` (source, output port `out`), `algorithm` (`params.render_id` = MVSep `sep_type`, `params.options` object or `[]`; options use MVSep server keys such as `model_type`, mapped to `add_opt1…` for the API), `ensemble` (`inputs`, space-separated `weights`, `mode: avg_wave`; inputs `in1…inN`, output `out`), `output` (`label`; input `in`).
+- Parallel branches run in dependency order; an `ensemble` node mixes its inputs sample by sample as a weighted average (`avg_wave`) into a 16-bit WAV. Ensemble inputs must be WAV (16/24/32-bit PCM or 32-bit float) with the same sample rate, channels and length; FLAC inputs are not supported for ensemble.
+- Every `output` node is saved in the song folder under its `label` (for example `vocals.wav`, `instrumental.wav`); the extension follows the source file (`.wav` or `.flac`).
+- In the preset list a graph preset shows its node counts. The editor shows a read-only summary for graph presets: you can rename, copy, delete, reorder, assign to a slot, run and export them, but new graph topology is authored in MVSep's editor or edited in the JSON file.
 
-- **Supported:** MVSep's preset run API parameter `preset_id`. Import a link such as `https://mvsep.com/presets?load=1628`, or JSON such as `{"preset_id": 1628}`, or `{"preset_id": 2221, "name": "My MVSep preset"}`. The preset is saved with `mvsepPresetId`; when run, Stemline sends `preset_id` with the audio file to `/api/separation/create` (no `sep_type`, `add_opt*` or `output_format`, as the API documents) and saves one file per output node into the song folder. MVSep presets are private to the MVSep account that owns them and run on that account's credits.
-- **Not supported:** importing MVSep's own web preset editor export files. The MVSep preset editor at `https://mvsep.com/presets` is available only to signed-in MVSep users; no public API or documentation describes its export/import JSON schema, and no public sample could be verified. Stemline does not guess or silently invent that format: an unknown preset file is rejected with an "unsupported preset format" / "no steps" error. `preset_id` references are the verified way to use MVSep-side presets.
-- The Stemline JSON uses the MVSep API field names (`sep_type`, `add_opt1…`, `output_format`) and values that are verified in the public API docs, so a chain built here maps directly onto MVSep API parameters.
+### MVSep preset compatibility
+
+- **MVSep web preset graph JSON (import and export):** supported as described above. Imported algorithm options keep their MVSep keys (`model_type` etc.) and are mapped to the API field (`add_optN`) when a job runs. Graph presets run locally in Stemline: each algorithm node creates a MVSep job on your account and uses your credits.
+- **MVSep `preset_id`:** import a link such as `https://mvsep.com/presets?load=1628` or JSON such as `{"preset_id": 1628}` / `{"preset_id": 2221, "name": "My MVSep preset"}`. The preset is saved with `mvsepPresetId`; when run, Stemline sends `preset_id` with the audio file to `/api/separation/create` (no `sep_type`, `add_opt*` or `output_format`, as the API documents) and saves one file per returned stem into the song folder. MVSep presets are private to the MVSep account that owns them and run on that account's credits. This behavior is unchanged.
+- Known limits: MVSep graph `ensemble` modes other than `avg_wave` are rejected with a clear message; a graph preset with an unsupported node type or a missing port is rejected on import.
 
 ## Output layout
 
@@ -77,7 +94,8 @@ Every song gets its own folder under the output root:
 ```
 
 - Intermediate step outputs are named `NN - <model>.<ext>` inside `temps\` (`.wav` or `.flac` according to the step's output format).
-- Final `Vocal.<ext>` and `Instrumental.<ext>` are saved in the song folder, outside `temps\`.
+- In graph presets, intermediate algorithm files stay in `temps\` as `NN - <model>.<ext>` (extra ports add a suffix such as ` (instrumental)` or ` (other)`), and ensemble results are saved as `NN - ensemble - <output label>.wav`.
+- Final `Vocal.<ext>` and `Instrumental.<ext>` are saved in the song folder, outside `temps\`. For graph presets, each `output` node writes `<label>.<ext>` instead (for example `vocals.wav`, `instrumental.wav`).
 - If a folder with the same song name already exists, `(2)`, `(3)`… is appended; existing folders are never overwritten.
 - **Settings → Delete temps folder after a successful run** removes `temps\` after a successful job. It is off by default.
 - Legacy flat outputs from older versions (`<output root>\<song name> - Vocal.wav` / `- Instrumental.wav`) are left untouched; new jobs use the per-song folder layout.
@@ -133,7 +151,8 @@ Project layout:
 
 - Network calls with a real MVSep key and the real Windows UI were not run in the build sandbox (Linux). The API request formats, model list, presets and output layout are covered by automated tests with a fake API and real 141-model list parsing; do one test song on Windows before batch work.
 - Each step uses one MVSep job and credits. Check your credit balance before a long preset.
-- In a preset run, the final vocal is the last step's main output. The instrumental is the first step's instrumental output when the first model returns one; for presets that do not produce an instrumental, only the main output is saved.
+- In a linear preset run, the final vocal is the last step's main output. The instrumental is the first step's instrumental output when the first model returns one; for presets that do not produce an instrumental, only the main output is saved.
+- Graph presets run each algorithm node as a separate MVSep job (parallel branches are still separate jobs, run one after another by Stemline) and each ensemble node locally on your computer.
 - MVSep models with special input needs (matchering target/reference, no-upload models) appear in the catalogue, but Stemline sends one audio file as input and does not provide a second reference file or a text prompt for no-upload models.
 
 ## License

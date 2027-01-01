@@ -15,7 +15,7 @@ namespace Stemline.Core;
 /// Yeni çıktı düzeni: &lt;çıktı kökü&gt;\&lt;şarkı adı&gt;\temps\NN - &lt;model&gt;.&lt;uzantı&gt; ve
 /// final Vocal / Instrumental dosyaları şarkı klasöründe.
 /// </summary>
-public sealed class PipelineRunner
+public sealed partial class PipelineRunner
 {
     public const string TempFolderName = "temps";
 
@@ -29,13 +29,15 @@ public sealed class PipelineRunner
 
     private readonly IMvsepApi _api;
     private readonly string _workRoot;
+    private readonly IReadOnlyList<AlgorithmModel>? _models;
 
     public string WorkRoot => _workRoot;
 
-    public PipelineRunner(IMvsepApi api, string? workRoot = null)
+    public PipelineRunner(IMvsepApi api, string? workRoot = null, IReadOnlyList<AlgorithmModel>? models = null)
     {
         _api = api;
         _workRoot = workRoot ?? AppPaths.WorkRoot;
+        _models = models;
     }
 
     public string GetWorkDirectory(string inputPath, string? presetSignature = null)
@@ -137,6 +139,9 @@ public sealed class PipelineRunner
 
         onLog(L.F("RunnerProcessing", Path.GetFileName(fullInput), config.Server.Name, config.TimeoutSeconds));
         onLog(L.F("RunnerPresetActive", preset.Name));
+
+        if (preset.Graph != null)
+            return await RunGraphAsync(fullInput, inputInfo, preset, config, workDir, outputRoot, onProgress, onLog, ct).ConfigureAwait(false);
 
         if (preset.MvsepPresetId.HasValue)
             return await RunMvsepPresetAsync(fullInput, inputInfo, preset, config, workDir, outputRoot, onProgress, onLog, ct).ConfigureAwait(false);

@@ -70,7 +70,7 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string PathHint => L.T("PathHint");
     public string AddToList => L.T("AddToList");
 
-    // v1.2.0: presetler, modeller, çıktı düzeni
+    // v1.2.0 / v1.3.0: presetler, modeller, grafikler, çıktı düzeni
     public string PresetsButton => L.T("PresetsButton");
     public string PresetsTip => L.T("PresetsTip");
     public string PresetBarLabel => L.T("PresetBarLabel");
@@ -103,6 +103,7 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string PresetImport => L.T("PresetImport");
     public string PresetAssignSlot => L.T("PresetAssignSlot");
     public string PresetMvsepImportHelp => L.T("PresetMvsepImportHelp");
+    public string PresetGraphHint => L.T("PresetGraphHint");
     public string CleanTempsLabel => L.T("CleanTempsLabel");
     public string CleanTempsHint => L.T("CleanTempsHint");
 }

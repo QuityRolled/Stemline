@@ -44,10 +44,21 @@ public sealed class PresetItemViewModel
     public Preset Preset { get; }
     public string Name => Preset.Name;
     public bool IsMvsep => Preset.IsMvsepPreset;
-    public string Detail => Preset.IsMvsepPreset
-        ? L.F("PresetMvsepBadge", Preset.MvsepPresetId)
-        : L.F("PresetStepsCount", Preset.Steps.Count);
-    public string StepsText => string.Join(" → ", Preset.Steps.Select(s => string.IsNullOrWhiteSpace(s.ModelName) ? $"Model {s.ModelId}" : s.ModelName));
+    public bool IsGraph => Preset.IsGraphPreset;
+    public string Detail => Preset.IsGraphPreset
+        ? L.F("PresetGraphDetail", Preset.Graph!.AlgorithmNodes.Count(), Preset.Graph.OutputNodes.Count())
+        : Preset.IsMvsepPreset
+            ? L.F("PresetMvsepBadge", Preset.MvsepPresetId)
+            : L.F("PresetStepsCount", Preset.Steps.Count);
+    public string StepsText => Preset.IsGraphPreset
+        ? PresetGraphSummary(Preset.Graph!)
+        : string.Join(" → ", Preset.Steps.Select(s => string.IsNullOrWhiteSpace(s.ModelName) ? $"Model {s.ModelId}" : s.ModelName));
+
+    public static string PresetGraphSummary(PresetGraph graph) => L.F("PresetGraphSummary",
+        graph.Nodes.Count(n => n.Type == GraphNodeType.Input),
+        graph.AlgorithmNodes.Count(),
+        graph.EnsembleNodes.Count(),
+        graph.OutputNodes.Count());
 }
 
 public sealed class StepRowViewModel
@@ -124,6 +135,8 @@ public sealed partial class MainViewModel
     private string _draftName = "";
     private bool _draftIsMvsep;
     private string _draftMvsepText = "";
+    private bool _draftIsGraph;
+    private string _draftGraphText = "";
     private PresetItemViewModel? _selectedPreset;
     private PresetItemViewModel? _draftSource;
     private GroupChoice? _selectedGroup;
@@ -263,8 +276,25 @@ public sealed partial class MainViewModel
         }
     }
 
-    public bool ShowDraftSteps => !_draftIsMvsep;
-    public bool ShowDraftStepEditor => !_draftIsMvsep;
+    public bool DraftIsGraph
+    {
+        get => _draftIsGraph;
+        private set
+        {
+            if (!SetProperty(ref _draftIsGraph, value)) return;
+            OnPropertyChanged(nameof(ShowDraftSteps));
+            OnPropertyChanged(nameof(ShowDraftStepEditor));
+        }
+    }
+
+    public string DraftGraphText
+    {
+        get => _draftGraphText;
+        private set => SetProperty(ref _draftGraphText, value ?? "");
+    }
+
+    public bool ShowDraftSteps => !_draftIsMvsep && !_draftIsGraph;
+    public bool ShowDraftStepEditor => !_draftIsMvsep && !_draftIsGraph;
     public bool HasDraftSteps => DraftSteps.Count > 0;
     public bool HasNoDraftSteps => DraftSteps.Count == 0;
 
@@ -428,7 +458,19 @@ public sealed partial class MainViewModel
     private void UpdatePipelineNodes()
     {
         var preset = _selectedPreset?.Preset;
-        if (preset == null || preset.IsMvsepPreset)
+        if (preset != null && preset.Graph != null)
+        {
+            var graph = preset.Graph;
+            var algos = graph.AlgorithmNodes.ToList();
+            string AlgoName(int i) => i < algos.Count
+                ? (string.IsNullOrWhiteSpace(algos[i].ModelName) ? $"Model {algos[i].RenderId}" : algos[i].ModelName)
+                : "—";
+            var last = Math.Max(0, algos.Count - 1);
+            DemucsNode.SetTexts(AlgoName(0), L.T("NodeDemucsSubtitle"), L.F("NodeStepBadge", 1));
+            DeEffectNode.SetTexts(AlgoName(1), AlgoName(1) == "—" ? "" : L.T("NodeDeEffectSubtitle"), L.F("NodeStepBadge", algos.Count > 1 ? 2 : 0));
+            CleanNode.SetTexts(AlgoName(last), AlgoName(last) == "—" ? L.T("NodeCleanSubtitle") : L.F("PresetGraphDetail", algos.Count, graph.OutputNodes.Count()), L.F("NodeStepBadge", last + 1));
+        }
+        else if (preset == null || preset.IsMvsepPreset)
         {
             var title = preset == null ? L.T("AppTitle") : L.F("PresetMvsepBadge", preset.MvsepPresetId);
             DemucsNode.SetTexts(title, L.T("PipelineCaption"), L.F("NodeStepBadge", 1));
@@ -507,8 +549,12 @@ public sealed partial class MainViewModel
         DraftName = preset?.Name ?? "";
         DraftIsMvsep = preset?.IsMvsepPreset == true;
         DraftMvsepText = DraftIsMvsep ? L.F("PresetMvsepBadge", preset!.MvsepPresetId) + " · " + L.T("PresetMvsepHint") : "";
+        DraftIsGraph = preset?.IsGraphPreset == true;
+        DraftGraphText = DraftIsGraph
+            ? L.F("PresetGraphBadge", preset!.Graph!.Nodes.Count) + " · " + PresetItemViewModel.PresetGraphSummary(preset.Graph!)
+            : "";
         _draftStepsBuffer.Clear();
-        if (preset != null && !preset.IsMvsepPreset)
+        if (preset != null && !preset.IsMvsepPreset && !preset.IsGraphPreset)
             _draftStepsBuffer.AddRange(preset.Steps.Select(s => s.Clone()));
         RebuildDraftStepRows();
 
@@ -539,6 +585,8 @@ public sealed partial class MainViewModel
         DraftName = "";
         DraftIsMvsep = false;
         DraftMvsepText = "";
+        DraftIsGraph = false;
+        DraftGraphText = "";
         _draftStepsBuffer.Clear();
         RebuildDraftStepRows();
         _selectedSlotChoice = SlotChoices[0];
@@ -600,8 +648,13 @@ public sealed partial class MainViewModel
         PresetError = "";
         var name = (DraftName ?? "").Trim();
         if (name.Length == 0) { PresetError = L.T("PresetErrNeedName"); return false; }
-        var steps = _draftIsMvsep ? new List<PresetStep>() : _draftStepsBuffer.Select(s => s.Clone()).ToList();
-        if (!_draftIsMvsep && steps.Count == 0)
+        if (_draftIsGraph && _draftSource?.Preset.Graph == null)
+        {
+            PresetError = L.T("PresetErrNeedSteps");
+            return false;
+        }
+        var steps = _draftIsMvsep || _draftIsGraph ? new List<PresetStep>() : _draftStepsBuffer.Select(s => s.Clone()).ToList();
+        if (!_draftIsMvsep && !_draftIsGraph && steps.Count == 0)
         {
             PresetError = L.T("PresetErrNeedSteps");
             return false;
@@ -610,7 +663,9 @@ public sealed partial class MainViewModel
         var unique = name;
         if (_library.Presets.Any(p => string.Equals(p.Name, unique, StringComparison.OrdinalIgnoreCase)))
             unique = $"{name} ({_library.Presets.Count + 1})";
-        var preset = PresetStore.Add(_library, unique, steps);
+        var preset = _draftIsGraph
+            ? PresetStore.AddGraph(_library, unique, _draftSource!.Preset.Graph!)
+            : PresetStore.Add(_library, unique, steps);
         if (_draftIsMvsep && _draftSource?.Preset.MvsepPresetId != null)
             preset.MvsepPresetId = _draftSource.Preset.MvsepPresetId;
         SavePresetLibraryQuietly();
@@ -629,7 +684,7 @@ public sealed partial class MainViewModel
         var name = (DraftName ?? "").Trim();
         if (name.Length == 0) { PresetError = L.T("PresetErrNeedName"); return false; }
 
-        if (preset.IsMvsepPreset)
+        if (preset.IsMvsepPreset || preset.IsGraphPreset)
         {
             PresetStore.Rename(_library, preset.Id, name);
         }
@@ -692,7 +747,7 @@ public sealed partial class MainViewModel
         if (SelectedPreset == null) return;
         try
         {
-            File.WriteAllText(path, PresetStore.ExportJson(SelectedPreset.Preset), new System.Text.UTF8Encoding(false));
+            File.WriteAllText(path, PresetStore.ExportJson(SelectedPreset.Preset, _allModels.Count > 0 ? _allModels : null), new System.Text.UTF8Encoding(false));
             AppendLog(L.F("PresetExportedMsg", path));
             ShowInfo(L.F("PresetExportedMsg", path), InfoKind.Success);
         }
@@ -724,7 +779,7 @@ public sealed partial class MainViewModel
         PresetError = "";
         try
         {
-            var imported = PresetStore.ImportJson(content);
+            var imported = PresetStore.ImportJson(content, _allModels.Count > 0 ? _allModels : null);
             var name = imported.Name;
             if (_library.Presets.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
                 name = $"{name} ({_library.Presets.Count + 1})";
@@ -746,6 +801,20 @@ public sealed partial class MainViewModel
             ShowInfo(msg, InfoKind.Error);
             return false;
         }
+    }
+
+    /// <summary>Şarkı kartındaki adım başlıkları (lineer adımlar, graf düğümleri veya MVSep preset_id).</summary>
+    public static List<string> StageTitlesFor(Preset preset)
+    {
+        if (preset.Graph != null)
+            return preset.Graph.ExecutionOrder()
+                .Select(n => n.Type == GraphNodeType.Algorithm
+                    ? (string.IsNullOrWhiteSpace(n.ModelName) ? $"Model {n.RenderId}" : n.ModelName)
+                    : n.Type == GraphNodeType.Ensemble ? $"Ensemble {n.Id}" : n.Label)
+                .ToList();
+        if (preset.IsMvsepPreset)
+            return [L.T("PresetsButton") + " #" + preset.MvsepPresetId];
+        return preset.Steps.Select(s => string.IsNullOrWhiteSpace(s.ModelName) ? $"Model {s.ModelId}" : s.ModelName).ToList();
     }
 
     // ------------------------------------------------------------------

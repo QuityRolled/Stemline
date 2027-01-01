@@ -118,11 +118,16 @@ public sealed class PresetUiTests
             vm.SelectedPreset = vm.Presets.First(p => p.Name == "My custom chain");
             vm.ExportSelectedPreset(exported);
             Assert.True(File.Exists(exported));
-            Assert.Contains("\"format\": \"stemline-preset\"", File.ReadAllText(exported));
+            var exportedText = File.ReadAllText(exported);
+            Assert.Contains("\"graph\"", exportedText);
+            Assert.Contains("\"render_id\": 20", exportedText);
             vm.ImportPresetFromFile(exported);
             Assert.Equal(3, vm.Presets.Count);
             Assert.True(vm.SelectedPreset!.Name.StartsWith("My custom chain", StringComparison.Ordinal));
-            Assert.Equal(2, vm.SelectedPreset.Preset.Steps.Count);
+            Assert.True(vm.SelectedPreset.IsGraph);
+            Assert.True(vm.DraftIsGraph);
+            Assert.False(vm.ShowDraftSteps);
+            Assert.Equal(2, vm.SelectedPreset.Preset.Graph!.AlgorithmNodes.Count());
 
             // Bozuk dosya anlaşılır hata verir.
             var broken = Path.Combine(temp, "broken.json");
@@ -130,6 +135,39 @@ public sealed class PresetUiTests
             vm.ImportPresetFromFile(broken);
             Assert.False(string.IsNullOrWhiteSpace(vm.PresetError));
             Assert.Equal(3, vm.Presets.Count);
+
+            // MVSep grafiği içe aktarma (paralel dallar + ensemble).
+            const string mvsepGraph = """
+            {
+              "name": "MVSep graph sample",
+              "graph": {
+                "version": 1,
+                "nodes": {
+                  "n1": { "type": "input", "pos": [40, 200], "params": {} },
+                  "n2": { "type": "algorithm", "pos": [320, 80], "params": { "render_id": 20, "options": { "model_type": "0" } } },
+                  "n3": { "type": "ensemble", "pos": [680, 180], "params": { "inputs": 1, "weights": "1", "mode": "avg_wave" } },
+                  "n4": { "type": "output", "pos": [960, 180], "params": { "label": "vocals" } }
+                },
+                "edges": [
+                  { "from": ["n1", "out"], "to": ["n2", "in"] },
+                  { "from": ["n2", "vocals"], "to": ["n3", "in1"] },
+                  { "from": ["n3", "out"], "to": ["n4", "in"] }
+                ]
+              }
+            }
+            """;
+            Assert.True(vm.ImportPresetFromText(mvsepGraph));
+            Assert.True(vm.SelectedPreset!.IsGraph);
+            Assert.Contains("1 algorithms", vm.SelectedPreset.Detail);
+            Assert.Contains("MVSep graph", vm.DraftGraphText);
+            Assert.False(vm.ShowDraftSteps);
+            var graphExport = Path.Combine(temp, "mvsep-export.json");
+            vm.ExportSelectedPreset(graphExport);
+            var graphExportText = File.ReadAllText(graphExport);
+            Assert.Contains("\"weights\": \"1\"", graphExportText);
+            Assert.Contains("\"label\": \"vocals\"", graphExportText);
+            Assert.DoesNotContain("not documented", vm.Loc.PresetMvsepImportHelp, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("not publicly documented", vm.Loc.PresetMvsepImportHelp, StringComparison.OrdinalIgnoreCase);
 
             // MVSep bağlantısı ile içe aktarma (preset_id referansı).
             Assert.True(vm.ImportPresetFromText("https://mvsep.com/presets?load=1628"));

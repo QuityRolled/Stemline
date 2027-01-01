@@ -40,15 +40,22 @@ public sealed class Preset
     /// <summary>MVSep hesabına kayıtlı bir presetin kimliği. Doluysa adımlar yerine MVSep'teki preset çalıştırılır.</summary>
     public int? MvsepPresetId { get; set; }
 
+    /// <summary>MVSep web preset grafiği (paralel dallar ve ensemble düğümleri). Doluysa adımlar yerine grafik çalışır.</summary>
+    public PresetGraph? Graph { get; set; }
+
     [JsonIgnore]
-    public bool IsMvsepPreset => MvsepPresetId.HasValue;
+    public bool IsMvsepPreset => MvsepPresetId.HasValue && Graph == null;
+
+    [JsonIgnore]
+    public bool IsGraphPreset => Graph != null;
 
     [JsonIgnore]
     public string Signature
     {
         get
         {
-            if (MvsepPresetId.HasValue) return "mvsep:" + MvsepPresetId.Value.ToString(CultureInfo.InvariantCulture);
+            if (MvsepPresetId.HasValue && Graph == null) return "mvsep:" + MvsepPresetId.Value.ToString(CultureInfo.InvariantCulture);
+            if (Graph != null) return "graph:" + GraphSignature(Graph);
             var sb = new StringBuilder();
             foreach (var step in Steps)
             {
@@ -61,12 +68,40 @@ public sealed class Preset
         }
     }
 
+    private static string GraphSignature(PresetGraph graph)
+    {
+        var sb = new StringBuilder();
+        foreach (var node in graph.Nodes)
+        {
+            sb.Append(node.Id).Append(':').Append(node.Type).Append(':');
+            switch (node.Type)
+            {
+                case GraphNodeType.Algorithm:
+                    sb.Append(node.RenderId).Append('|').Append(PresetStep.NormalizeFormat(node.OutputFormat)).Append('|');
+                    foreach (var kv in node.Options.OrderBy(k => k.Key, StringComparer.Ordinal))
+                        sb.Append(kv.Key).Append('=').Append(kv.Value).Append(';');
+                    break;
+                case GraphNodeType.Ensemble:
+                    sb.Append(node.Inputs).Append('|').Append(node.Weights).Append('|').Append(node.Mode);
+                    break;
+                case GraphNodeType.Output:
+                    sb.Append(node.Label);
+                    break;
+            }
+            sb.Append('\n');
+        }
+        foreach (var edge in graph.Edges)
+            sb.Append(edge.FromNode).Append('.').Append(edge.FromPort).Append("->").Append(edge.ToNode).Append('.').Append(edge.ToPort).Append('\n');
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()))).ToLowerInvariant()[..16];
+    }
+
     public Preset Clone() => new()
     {
         Id = Id,
         Name = Name,
         Steps = Steps.Select(s => s.Clone()).ToList(),
         MvsepPresetId = MvsepPresetId,
+        Graph = Graph?.Clone(),
     };
 
     public static Preset FromChain() => new()
@@ -113,7 +148,7 @@ public sealed class PresetStore
 
     public PresetStore(string? directory = null, string? fileName = "presets.json")
     {
-        _filePath = Path.Combine(directory ?? AppPaths.AppDataDir, fileName);
+        _filePath = Path.Combine(directory ?? AppPaths.AppDataDir, fileName ?? "presets.json");
     }
 
     public PresetLibrary Load(Action<string>? log = null)
@@ -152,6 +187,12 @@ public sealed class PresetStore
             p.Steps ??= [];
             if (string.IsNullOrWhiteSpace(p.Id)) p.Id = Guid.NewGuid().ToString("N");
             foreach (var s in p.Steps) s.OutputFormat = PresetStep.NormalizeFormat(s.OutputFormat);
+            if (p.Graph != null)
+            {
+                p.Graph.Nodes ??= [];
+                p.Graph.Edges ??= [];
+                foreach (var n in p.Graph.Nodes) n.OutputFormat = PresetStep.NormalizeFormat(n.OutputFormat);
+            }
         }
         var slots = new List<string?>();
         for (var i = 0; i < SlotCount; i++)
@@ -186,10 +227,24 @@ public sealed class PresetStore
         return preset;
     }
 
+    public static Preset AddGraph(PresetLibrary lib, string name, PresetGraph graph, string? id = null)
+    {
+        graph.Validate();
+        var preset = new Preset
+        {
+            Id = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id!,
+            Name = ValidName(name),
+            Graph = graph.Clone(),
+        };
+        lib.Presets.Add(preset);
+        return preset;
+    }
+
     public static void Update(PresetLibrary lib, string id, string name, IEnumerable<PresetStep> steps)
     {
         var preset = Find(lib, id);
         preset.Name = ValidName(name);
+        if (preset.Graph != null) return; // Grafik presetler düzenleyicide yalnızca yeniden adlandırılır.
         preset.Steps = steps.Select(s => s.Clone()).ToList();
     }
 
@@ -283,31 +338,37 @@ public sealed class PresetStore
     // Dışa / içe aktarma
     // ------------------------------------------------------------------
 
-    public static string ExportJson(Preset preset)
+    /// <summary>
+    /// Preseti MVSep web preset grafiği biçiminde dışa aktarır. Kayıtlı MVSep preseti (preset_id) ise
+    /// kimliğini koruyan Stemline JSON'u yazılır. Lineer Stemline adımları eşdeğer grafiğe çevrilir.
+    /// </summary>
+    public static string ExportJson(Preset preset, IReadOnlyList<AlgorithmModel>? models = null)
     {
-        var dto = new PresetFileDto
+        if (preset.Graph != null)
+            return PresetGraphIO.Write(preset.Name, preset.Graph);
+
+        if (preset.MvsepPresetId.HasValue)
         {
-            Format = PresetFileDto.StemlineFormat,
-            FormatVersion = 1,
-            Name = preset.Name,
-            MvsepPresetId = preset.MvsepPresetId,
-            Steps = preset.Steps.Select(s => new PresetStepDto
+            var dto = new PresetFileDto
             {
-                ModelId = s.ModelId,
-                ModelName = s.ModelName,
-                Options = new Dictionary<string, string>(s.Options),
-                OutputFormat = PresetStep.NormalizeFormat(s.OutputFormat),
-            }).ToList(),
-        };
-        return JsonSerializer.Serialize(dto, JsonOptions);
+                Format = PresetFileDto.StemlineFormat,
+                FormatVersion = 1,
+                Name = preset.Name,
+                MvsepPresetId = preset.MvsepPresetId,
+                Steps = [],
+            };
+            return JsonSerializer.Serialize(dto, JsonOptions);
+        }
+
+        var graph = PresetGraph.FromSteps(preset.Steps, models);
+        return PresetGraphIO.Write(preset.Name, graph);
     }
 
     /// <summary>
-    /// Stemline preset JSON'unu veya MVSep preset bağlantısını/kimliğini okur.
-    /// MVSep'in web preset editörü yalnızca üyelere açık olduğundan MVSep dosya biçimi doğrulanamadı;
-    /// bu yüzden yalnızca MVSep API'sinin belgelediği preset_id ve Stemline'ın kendi biçimi desteklenir.
+    /// MVSep preset grafiği JSON'unu, eski Stemline preset JSON'unu, MVSep preset bağlantısını
+    /// (https://mvsep.com/presets?load=ID) veya {"preset_id": ID} içeriğini okur.
     /// </summary>
-    public static Preset ImportJson(string content)
+    public static Preset ImportJson(string content, IReadOnlyList<AlgorithmModel>? models = null)
     {
         var text = (content ?? "").Trim();
         if (text.Length == 0) throw new PresetFormatException(L.T("PresetErrEmpty"));
@@ -335,6 +396,10 @@ public sealed class PresetStore
             if (root.ValueKind != JsonValueKind.Object)
                 throw new PresetFormatException(L.T("PresetErrInvalid"));
 
+            // MVSep web preset grafiği: {"name": "...", "graph": {"version": 1, "nodes": {...}, "edges": [...]}}
+            if (root.TryGetProperty("graph", out _))
+                return PresetGraphIO.Parse(root, models);
+
             // MVSep preset referansı: {"preset_id": 1628} veya {"mvsep_preset_id": 1628}
             var mvsepId = GetInt(root, "preset_id") ?? GetInt(root, "mvsep_preset_id") ?? GetInt(root, "mvsepPresetId");
             if (mvsepId.HasValue && !root.TryGetProperty("steps", out _))
@@ -360,7 +425,8 @@ public sealed class PresetStore
                 var modelId = GetInt(stepEl, "modelId") ?? GetInt(stepEl, "model_id") ?? GetInt(stepEl, "sep_type") ?? GetInt(stepEl, "sepType");
                 if (modelId == null || modelId <= 0)
                     throw new PresetFormatException(L.F("PresetErrStepModel", index));
-                var modelName = GetString(stepEl, "modelName") ?? GetString(stepEl, "model_name") ?? GetString(stepEl, "name") ?? $"Model {modelId}";
+                var modelName = GetString(stepEl, "modelName") ?? GetString(stepEl, "model_name") ?? GetString(stepEl, "name")
+                    ?? models?.FirstOrDefault(m => m.RenderId == modelId.Value)?.Name ?? $"Model {modelId}";
                 var formatValue = GetInt(stepEl, "outputFormat") ?? GetInt(stepEl, "output_format") ?? Chain.OutputFormatWav16;
 
                 var options = new Dictionary<string, string>();

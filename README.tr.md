@@ -1,13 +1,13 @@
 # Stemline
 
-MVSep API'siyle özel vokal ayrım zincirleri kuran bağımsız bir Windows 10/11 masaüstü uygulaması. MVSep'in canlı model listesinden model seçin, add_opt seçeneklerini ayarlayın, zincirleri preset olarak kaydedin, hızlı slotlardan çalıştırın ve JSON dosyası olarak paylaşın.
+MVSep API'siyle özel vokal ayrım zincirleri kuran bağımsız bir Windows 10/11 masaüstü uygulaması. MVSep'in canlı model listesinden model seçin, add_opt seçeneklerini ayarlayın, zincirleri preset olarak kaydedin, hızlı slotlardan çalıştırın ve MVSep grafik JSON'u olarak paylaşın.
 
 ![Ana pencere](artifacts/ui-main.png)
 
 ## İndirme
 
 1. [Releases](https://github.com/QuityRolled/Stemline/releases/latest) sayfasını açın.
-2. `Stemline.exe` dosyasını indirin (v1.2.0, tek dosya, .NET kurulumu gerekmez).
+2. `Stemline.exe` dosyasını indirin (v1.3.0, tek dosya, .NET kurulumu gerekmez).
 3. Exe'ye çift tıklayın.
 
 > Exe imzasız olduğu için Windows SmartScreen uyarı gösterebilir. **Daha fazla bilgi → Yine de çalıştır** seçin.
@@ -34,29 +34,46 @@ Kurulum ve kullanım dokümanı: [docs/SETUP.tr.md](docs/SETUP.tr.md).
 - **Preset maker:** adımları sırayla ekleyin. Her adım: model + add_opt seçenekleri + çıktı biçimi (`WAV 16-bit` = 1 veya `FLAC 16-bit` = 2). Ad verip kaydedin. 1. adım giriş ayrımıdır; sonraki her adım önceki adımın çıktısını girdi alır.
 - **Hızlı slotlar 1–9:** boş slota tıklamak seçili preseti atar. Dolu slota tıklamak o preseti seçip kuyruğu başlatır (liste boşsa preseti seçip uyarı gösterir).
 - **Preset yönetimi:** kopyalama, silme, sıralama (yukarı/aşağı taşıma), yeniden adlandırma (adı düzenleyip **Değişiklikleri kaydet**), **Yeni kaydet**, slota atama. Presetler ve slotlar `%APPDATA%\Stemline\presets.json` içinde saklanır.
-- **JSON dışa/içe aktarma:** **JSON dışa aktar** bir `stemline-preset` dosyası yazar (biçim sürümü 1):
+- **Preset dosyaları (MVSep grafiği JSON):** **JSON dışa aktar**, MVSep web preset editörünün dışa aktardığı grafik biçiminin aynısını yazar; dosya Stemline'a veya MVSep'e geri aktarılabilir, MVSep grafikleri de buraya aktarılabilir:
 
   ```json
   {
-    "format": "stemline-preset",
-    "formatVersion": 1,
     "name": "Zincirim",
-    "steps": [
-      { "modelId": 20, "modelName": "Demucs4 HT", "options": { "add_opt1": "0" }, "outputFormat": 1 },
-      { "modelId": 138, "modelName": "DeEffect vocals by gilliaan", "options": {}, "outputFormat": 1 }
-    ]
+    "graph": {
+      "version": 1,
+      "nodes": {
+        "n0": { "type": "input", "pos": [40, 300], "params": {} },
+        "n1": { "type": "algorithm", "pos": [320, 80], "params": { "render_id": 20, "options": { "model_type": "0" } } },
+        "n2": { "type": "algorithm", "pos": [320, 300], "params": { "render_id": 138, "options": [] } },
+        "n3": { "type": "ensemble", "pos": [680, 180], "params": { "inputs": 2, "weights": "1 1", "mode": "avg_wave" } },
+        "n4": { "type": "output", "pos": [960, 180], "params": { "label": "vocals" } }
+      },
+      "edges": [
+        { "from": ["n0", "out"], "to": ["n1", "in"] },
+        { "from": ["n1", "vocals"], "to": ["n2", "in"] },
+        { "from": ["n2", "vocals"], "to": ["n3", "in1"] },
+        { "from": ["n1", "instrum"], "to": ["n3", "in2"] },
+        { "from": ["n3", "out"], "to": ["n4", "in"] }
+      ]
+    }
   }
   ```
 
-  Preset paylaşmak = bu JSON dosyasını başkasına vermek. İçe aktarma `sep_type` / `model_id`, `output_format`, üst düzey `add_opt1…` alanlarını ve iç içe `options` alanını da kabul eder. Bozuk veya eksik dosyalarda anlaşılır hata gösterilir (geçersiz JSON, adım yok, geçersiz adım/model kimliği, desteklenmeyen biçim).
+  Lineer Stemline zinciri eşdeğer bir grafiğe dönüştürülerek dışa aktarılır (input → algoritma adımları → `Vocal` / `Instrumental` çıktıları). FLAC adımları algoritma parametrelerinde `output_format: 2` değerini korur. `pos` yalnızca editör yerleşimidir. Dışa aktarılan dosya yeniden içe aktarıldığında eşdeğer grafik oluşur (round-trip). Eski Stemline `stemline-preset` adım dosyaları içe aktarmada hâlâ kabul edilir. Bozuk veya eksik dosyalarda anlaşılır hata gösterilir: geçersiz JSON, bilinmeyen düğüm türü, eksik input/output, eksik veya geçersiz port, çift bağlantı, ağırlık/mod hataları, döngü veya geçersiz çıktı etiketi.
 
-### MVSep preset uyumluluğu (desteklenenler ve desteklenmeyenler)
+### Grafik presetler (paralel dallar ve ensemble)
 
-MVSep'in herkese açık full API dokümanı (`https://www.mvsep.com/en/full_api`) ve 2027-01-01'deki canlı model listesiyle doğrulandı:
+- MVSep web preset editöründen dışa aktarılan grafik JSON'unu içe aktarın (`{ "name": "...", "graph": { "version": 1, "nodes": {...}, "edges": [...] } }`).
+- Düğüm tipleri: `input` (kaynak, çıkış portu `out`), `algorithm` (`params.render_id` = MVSep `sep_type`, `params.options` nesne veya `[]`; seçenekler `model_type` gibi MVSep sunucu anahtarlarını kullanır ve API için `add_opt1…` alanına eşlenir), `ensemble` (`inputs`, boşlukla ayrılmış `weights`, `mode: avg_wave`; girişler `in1…inN`, çıkış `out`), `output` (`label`; giriş `in`).
+- Paralel dallar bağımlılık sırasıyla çalışır; `ensemble` düğümü girişleri örnek örnek ağırlıklı ortalama (`avg_wave`) ile 16-bit WAV'a birleştirir. Ensemble girişleri aynı örnekleme hızı, kanal sayısı ve uzunlukta WAV (16/24/32-bit PCM veya 32-bit float) olmalıdır; FLAC girişler ensemble için desteklenmez.
+- Her `output` düğümü şarkı klasörüne `label` adıyla yazılır (örneğin `vocals.wav`, `instrumental.wav`); uzantı kaynak dosyadan gelir (`.wav` veya `.flac`).
+- Preset listesinde grafik preseti düğüm sayılarını gösterir. Düzenleyicide grafik preseti için salt okunur bir özet görünür: yeniden adlandırma, kopyalama, silme, sıralama, slota atama, çalıştırma ve dışa aktarma yapılabilir; yeni grafik yapısı MVSep editöründe kurulur veya JSON dosyasında düzenlenir.
 
-- **Desteklenen:** MVSep'in preset çalıştırma parametresi `preset_id`. `https://mvsep.com/presets?load=1628` gibi bir bağlantıyı veya `{"preset_id": 1628}` ya da `{"preset_id": 2221, "name": "MVSep presetim"}` gibi JSON'u içe aktarın. Preset `mvsepPresetId` ile kaydedilir; çalıştırılırken Stemline ses dosyasıyla birlikte `/api/separation/create` isteğine `preset_id` gönderir (API dokümanına göre `sep_type`, `add_opt*`, `output_format` gönderilmez) ve her Output düğümü için bir dosyayı şarkı klasörüne kaydeder. MVSep presetleri yalnızca sahibi olan MVSep hesabına özeldir ve o hesabın kredisiyle çalışır.
-- **Desteklenmeyen:** MVSep'in kendi web preset editörünün dışa aktardığı dosyaları içe aktarma. `https://mvsep.com/presets` adresindeki preset editörü yalnızca giriş yapmış MVSep kullanıcılarına açıktır; dışa/içe aktarma JSON şemasını anlatan herkese açık bir API veya doküman yoktur ve doğrulanabilir herkese açık bir örnek bulunamadı. Stemline bu biçimi tahmin etmez ve sessizce uydurmaz: bilinmeyen preset dosyası "desteklenmeyen preset biçimi" / "adım yok" hatasıyla reddedilir. MVSep tarafındaki presetleri kullanmanın doğrulanmış yolu `preset_id` referansıdır.
-- Stemline JSON'u MVSep API'sinin doğrulanmış alan adlarını (`sep_type`, `add_opt1…`, `output_format`) ve değerlerini kullanır; burada kurulan zincir doğrudan MVSep API parametrelerine karşılık gelir.
+### MVSep preset uyumluluğu
+
+- **MVSep web preset grafiği JSON'u (içe ve dışa aktarma):** yukarıda anlatıldığı gibi desteklenir. İçe aktarılan algoritma seçenekleri MVSep anahtarlarını (`model_type` vb.) korur ve iş çalışırken API alanına (`add_optN`) eşlenir. Grafik presetler Stemline içinde yerel olarak yürütülür: her algoritma düğümü hesabınızda bir MVSep işi oluşturur ve kredinizi kullanır.
+- **MVSep `preset_id`:** `https://mvsep.com/presets?load=1628` gibi bir bağlantıyı veya `{"preset_id": 1628}` / `{"preset_id": 2221, "name": "MVSep presetim"}` gibi JSON'u içe aktarın. Preset `mvsepPresetId` ile kaydedilir; çalıştırılırken Stemline ses dosyasıyla `/api/separation/create` isteğine `preset_id` gönderir (API dokümanına göre `sep_type`, `add_opt*`, `output_format` gönderilmez) ve dönen her stem'i şarkı klasörüne kaydeder. MVSep presetleri yalnızca sahibi olan MVSep hesabına özeldir ve o hesabın kredisiyle çalışır. Bu davranış değişmedi.
+- Bilinen sınırlar: MVSep grafiğinde `avg_wave` dışındaki `ensemble` modları anlaşılır mesajla reddedilir; desteklenmeyen düğüm türü veya eksik port içeren grafik preseti içe aktarmada reddedilir.
 
 ## Çıktı düzeni
 
@@ -77,7 +94,8 @@ Her şarkı çıktı kökü altında kendi klasörünü alır:
 ```
 
 - Ara adım çıktıları `temps\` içinde `NN - <model>.<uzantı>` adıyla tutulur (adımın çıktı biçimine göre `.wav` veya `.flac`).
-- Final `Vocal.<uzantı>` ve `Instrumental.<uzantı>` şarkı klasöründe, `temps\` dışında saklanır.
+- Grafik presetlerde ara algoritma dosyaları `temps\` içinde `NN - <model>.<uzantı>` olarak kalır (ek portlar için ` (instrumental)` veya ` (other)` gibi bir son ek gelir), ensemble sonuçları `NN - ensemble - <çıktı etiketi>.wav` adıyla kaydedilir.
+- Final `Vocal.<uzantı>` ve `Instrumental.<uzantı>` şarkı klasöründe, `temps\` dışında saklanır. Grafik presetlerde bunun yerine her `output` düğümü `<etiket>.<uzantı>` yazar (örneğin `vocals.wav`, `instrumental.wav`).
 - Aynı adlı şarkı klasörü zaten varsa `(2)`, `(3)`… eklenir; mevcut klasörlerin üzerine yazılmaz.
 - **Ayarlar → Başarılı işten sonra temps klasörünü temizle** seçeneği başarılı işten sonra `temps\` klasörünü siler. Varsayılan olarak kapalıdır.
 - Eski sürümlerin düz çıktı düzeni (`<çıktı kökü>\<şarkı adı> - Vocal.wav` / `- Instrumental.wav`) korunur, dokunulmaz; yeni işler şarkı başına klasör düzenini kullanır.
@@ -133,7 +151,8 @@ Proje yapısı:
 
 - Gerçek MVSep anahtarıyla ağ çağrıları ve gerçek Windows arayüzü yapı dizini olan Linux sandbox'ta çalıştırılmadı. API istek biçimleri, model listesi, presetler ve çıktı düzeni sahte API ve gerçek 141 modellik liste ayrıştırmasıyla otomatik test edildi; toplu işten önce Windows'ta tek şarkılık deneme yapın.
 - Her adım bir MVSep işi ve kredi harcar. Uzun bir presetten önce kredi bakiyenizi kontrol edin.
-- Preset çalıştırmasında final vokal son adımın ana çıktısıdır. Instrumental, ilk model instrumental döndürüyorsa ilk adımın instrumental çıktısıdır; instrumental üretmeyen presetlerde yalnızca ana çıktı kaydedilir.
+- Lineer preset çalıştırmasında final vokal son adımın ana çıktısıdır. Instrumental, ilk model instrumental döndürüyorsa ilk adımın instrumental çıktısıdır; instrumental üretmeyen presetlerde yalnızca ana çıktı kaydedilir.
+- Grafik presetlerde her algoritma düğümü ayrı bir MVSep işidir (paralel dallar da ayrı işlerdir, Stemline bunları sırayla yürütür) ve her ensemble düğümü bilgisayarınızda yerel olarak hesaplanır.
 - Özel girdi gerektiren MVSep modelleri (matchering hedef/referans, dosya yüklemeyen modeller) katalogda görünür; ancak Stemline tek ses dosyası gönderir, ikinci bir referans dosyası veya dosya yüklemeyen modeller için metin istemi sağlamaz.
 
 ## Lisans

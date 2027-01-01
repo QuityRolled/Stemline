@@ -81,7 +81,7 @@ public sealed class PresetStoreTests
     }
 
     [Fact]
-    public void ExportImport_RoundTripsOwnJsonFormat()
+    public void ExportImport_RoundTripsLinearPresetAsMvsepGraph()
     {
         var preset = new Preset
         {
@@ -97,22 +97,33 @@ public sealed class PresetStoreTests
         using (var doc = JsonDocument.Parse(json))
         {
             var root = doc.RootElement;
-            Assert.Equal("stemline-preset", root.GetProperty("format").GetString());
-            Assert.Equal(1, root.GetProperty("formatVersion").GetInt32());
             Assert.Equal("Vocal + FLAC", root.GetProperty("name").GetString());
-            Assert.Equal(2, root.GetProperty("steps").GetArrayLength());
-            Assert.Equal(20, root.GetProperty("steps")[0].GetProperty("modelId").GetInt32());
-            Assert.Equal("0", root.GetProperty("steps")[0].GetProperty("options").GetProperty("add_opt1").GetString());
-            Assert.Equal(2, root.GetProperty("steps")[0].GetProperty("outputFormat").GetInt32());
+            Assert.False(root.TryGetProperty("format", out _));
+            var graph = root.GetProperty("graph");
+            Assert.Equal(1, graph.GetProperty("version").GetInt32());
+            var n1 = graph.GetProperty("nodes").GetProperty("n1");
+            Assert.Equal("algorithm", n1.GetProperty("type").GetString());
+            Assert.Equal(20, n1.GetProperty("params").GetProperty("render_id").GetInt32());
+            Assert.Equal("0", n1.GetProperty("params").GetProperty("options").GetProperty("model_type").GetString());
+            Assert.Equal(2, n1.GetProperty("params").GetProperty("output_format").GetInt32());
+            var n2 = graph.GetProperty("nodes").GetProperty("n2");
+            Assert.Equal("algorithm", n2.GetProperty("type").GetString());
+            Assert.Equal(138, n2.GetProperty("params").GetProperty("render_id").GetInt32());
+            Assert.Equal(5, graph.GetProperty("nodes").EnumerateObject().Count()); // input + 2 algorithm + 2 output
+            Assert.Equal(4, graph.GetProperty("edges").GetArrayLength());
         }
 
         var imported = PresetStore.ImportJson(json);
         Assert.Equal("Vocal + FLAC", imported.Name);
         Assert.False(imported.IsMvsepPreset);
-        Assert.Equal([20, 138], imported.Steps.Select(s => s.ModelId));
-        Assert.Equal(2, imported.Steps[0].OutputFormat);
-        Assert.Equal("0", imported.Steps[0].Options["add_opt1"]);
-        Assert.Equal(1, imported.Steps[1].OutputFormat);
+        Assert.True(imported.IsGraphPreset);
+        Assert.Empty(imported.Steps);
+        var importedGraph = imported.Graph!;
+        Assert.Equal([20, 138], importedGraph.AlgorithmNodes.Select(n => n.RenderId));
+        Assert.Equal(2, importedGraph.AlgorithmNodes.First().OutputFormat);
+        Assert.Equal(1, importedGraph.AlgorithmNodes.Last().OutputFormat);
+        Assert.Equal("0", importedGraph.AlgorithmNodes.First().Options["model_type"]);
+        Assert.Equal(["Vocal", "Instrumental"], importedGraph.OutputNodes.Select(n => n.Label));
         Assert.NotEqual(preset.Id, imported.Id);
     }
 

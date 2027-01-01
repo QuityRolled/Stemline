@@ -51,7 +51,7 @@ public sealed class MvsepApiClient : IMvsepApi
         if (_http.Timeout != Timeout.InfiniteTimeSpan)
             _http.Timeout = Timeout.InfiniteTimeSpan;
         if (!_http.DefaultRequestHeaders.UserAgent.Any())
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("Stemline/1.2 (Windows desktop)");
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("Stemline/1.3 (Windows desktop)");
 
         _pollInterval = pollInterval ?? TimeSpan.FromSeconds(5);
         _delay = delay ?? ((d, c) => Task.Delay(d, c));

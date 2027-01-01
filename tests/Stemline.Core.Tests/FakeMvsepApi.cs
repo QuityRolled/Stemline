@@ -17,6 +17,9 @@ public sealed class FakeMvsepApi : IMvsepApi
     public string? CanceledHash { get; private set; }
     public Action<string>? OnStatusPolled { get; set; }
 
+    /// <summary>Graf/ensemble testleri için marker metni yerine gerçek 16-bit PCM WAV üretir.</summary>
+    public bool PcmAudio { get; set; }
+
     private readonly Dictionary<string, FakeJob> _jobs = new();
     private int _nextJobId;
 
@@ -122,7 +125,7 @@ public sealed class FakeMvsepApi : IMvsepApi
         else
         {
             var marker = Marker(sepType, type);
-            bytes = isFlac ? MakeFlac(marker) : MakeWav(marker);
+            bytes = isFlac ? MakeFlac(marker) : PcmAudio ? MakePcmWav(SampleValue(sepType, type)) : MakeWav(marker);
         }
 
         onProgress?.Invoke(0, bytes.Length);
@@ -166,6 +169,40 @@ public sealed class FakeMvsepApi : IMvsepApi
         return bytes;
     }
 
+    /// <summary>Ensemble testleri için sabit örnek değeri: sepType*100 + tür kodu (Vocals=1, Instrumental/Other=2).</summary>
+    public static short SampleValue(int sepType, string type)
+    {
+        var t = type.Trim().ToLowerInvariant();
+        var code = t switch
+        {
+            "vocals" or "vocal" => 1,
+            "instrumental" or "instrum" or "other" => 2,
+            _ => 3,
+        };
+        return (short)(sepType * 100 + code);
+    }
+
+    public static byte[] MakePcmWav(short value, int frames = 10, int sampleRate = 44100, short channels = 1)
+    {
+        var dataBytes = frames * channels * 2;
+        var bytes = new byte[44 + dataBytes];
+        Encoding.ASCII.GetBytes("RIFF").CopyTo(bytes, 0);
+        BitConverter.GetBytes(bytes.Length - 8).CopyTo(bytes, 4);
+        Encoding.ASCII.GetBytes("WAVEfmt ").CopyTo(bytes, 8);
+        BitConverter.GetBytes(16).CopyTo(bytes, 16);
+        BitConverter.GetBytes((short)1).CopyTo(bytes, 20);
+        BitConverter.GetBytes(channels).CopyTo(bytes, 22);
+        BitConverter.GetBytes(sampleRate).CopyTo(bytes, 24);
+        BitConverter.GetBytes(sampleRate * channels * 2).CopyTo(bytes, 28);
+        BitConverter.GetBytes((short)(channels * 2)).CopyTo(bytes, 32);
+        BitConverter.GetBytes((short)16).CopyTo(bytes, 34);
+        Encoding.ASCII.GetBytes("data").CopyTo(bytes, 36);
+        BitConverter.GetBytes(dataBytes).CopyTo(bytes, 40);
+        for (var i = 0; i < frames * channels; i++)
+            BitConverter.GetBytes(value).CopyTo(bytes, 44 + i * 2);
+        return bytes;
+    }
+
     public static byte[] MakeFlac(string marker)
     {
         var payload = Encoding.ASCII.GetBytes(marker);
@@ -202,6 +239,9 @@ public sealed class FakeMvsepApi : IMvsepApi
         : sepType switch
     {
         20 => ["Vocals", "Instrumental", "Drums", "Bass", "Other"],
+        40 => ["Vocals", "Instrumental"],
+        46 => ["Vocals", "Other"],
+        48 => ["Vocals", "Other"],
         138 => ["Other", "Dry vocals"],
         47 => ["Other", "Clean (dry)"],
         _ => ["Other"],
