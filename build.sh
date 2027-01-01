@@ -8,26 +8,26 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export DOTNET_NOLOGO=1
 
 echo "== Cekirdek testleri =="
-dotnet test tests/MVSepZinciri.Core.Tests/MVSepZinciri.Core.Tests.csproj -c Release --nologo
+dotnet test tests/Stemline.Core.Tests/Stemline.Core.Tests.csproj -c Release --nologo
 
 if [ "${SKIP_UI_TESTS:-0}" != "1" ]; then
   echo "== Arayuz (bas-siz) testi =="
-  dotnet test tests/MVSepZinciri.UiSmokeTests/MVSepZinciri.UiSmokeTests.csproj -c Release --nologo
+  dotnet test tests/Stemline.UiSmokeTests/Stemline.UiSmokeTests.csproj -c Release --nologo
 else
   echo "== Arayuz testi atlandi (SKIP_UI_TESTS=1) =="
 fi
 
 echo "== Windows tek dosya publish =="
 rm -rf dist/win-x64
-dotnet publish src/MVSepZinciri.App/MVSepZinciri.App.csproj -c Release -r win-x64 --self-contained true \
+dotnet publish src/Stemline.App/Stemline.App.csproj -c Release -r win-x64 --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
   -p:DebugType=None -p:DebugSymbols=false -o dist/win-x64 --nologo
 
 count=$(find dist/win-x64 -maxdepth 1 -type f | wc -l)
-if [ "$count" -ne 1 ] || [ ! -f dist/win-x64/MVSepZinciri.exe ]; then
-  echo "HATA: dist/win-x64 icinde yalnizca MVSepZinciri.exe bekleniyordu (bulunan dosya: $count)." >&2
+if [ "$count" -ne 1 ] || [ ! -f dist/win-x64/Stemline.exe ]; then
+  echo "HATA: dist/win-x64 icinde yalnizca Stemline.exe bekleniyordu (bulunan dosya: $count)." >&2
   exit 1
 fi
 
-size=$(du -h dist/win-x64/MVSepZinciri.exe | cut -f1)
-echo "Hazir: dist/win-x64/MVSepZinciri.exe ($size)"
+size=$(du -h dist/win-x64/Stemline.exe | cut -f1)
+echo "Hazir: dist/win-x64/Stemline.exe ($size)"
