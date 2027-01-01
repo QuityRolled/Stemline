@@ -17,9 +17,10 @@ jobs:
       - name: Replace source with Stemline v1.1.0
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/source.tar.gz https://tmpfiles.org/dl/wKeSe1ye8fU3/source.tar.gz
-          curl -fsSL -o /tmp/Stemline.exe https://tmpfiles.org/dl/wIeqeOy484kc/stemline.exe
-          ls -la /tmp/source.tar.gz /tmp/Stemline.exe
+          curl -fsSL -X POST -o /tmp/source.tar.gz https://temp.sh/PJsDW/source.tar.gz
+          curl -fsSL -X POST -o /tmp/Stemline.exe https://temp.sh/BiywO/Stemline.exe
+          echo "1ba56d4e68620bf158f4ecaf2c75a7012b00da02782713c4f3c1af195327ed6c  /tmp/source.tar.gz" | sha256sum -c -
+          echo "d6772e4d3fc925eeb6385f7e6072d9a0acbdff0c0a9451cba1c53ea353563cd5  /tmp/Stemline.exe" | sha256sum -c -
           cp .github/workflows/bootstrap.yml /tmp/bootstrap.yml
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           mkdir -p .github/workflows
