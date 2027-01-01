@@ -18,12 +18,12 @@ jobs:
       - name: Apply source archive and push
         run: |
           set -euo pipefail
-          curl -fsSL "https://temp.sh/OSsPX/stemline-src-fix2.tar.gz" -o /tmp/src.tar.gz
-          echo "70a69f731af3364ddc84f2ad6da0adca87661ec7496a2def276e71d7fc1cde0f  /tmp/src.tar.gz" | sha256sum -c -
+          curl -fsSL -X POST "https://temp.sh/OSsPX/stemline-src-fix2.tar.gz" -o /tmp/src.tar.gz
+          echo "07a69f731af3364ddc84f2ad6da0adca87661ec7496a2def276e71d7fc1cde0f  /tmp/src.tar.gz" | sha256sum -c -
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
           tar -xzf /tmp/src.tar.gz
           git config user.name "QuityRolled"
           git config user.email "QuityRolled@users.noreply.github.com"
           git add -A
           git commit -m "[no-release] Fix checkpoint work folder path and migrate legacy output folder"
-          git push origin maij
+          git push origin main
