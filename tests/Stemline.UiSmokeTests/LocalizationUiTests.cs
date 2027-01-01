@@ -55,6 +55,12 @@ public sealed class LocalizationUiTests
 
             // Ayarlardan Türkçeye geç: arayüz anında yenilenir.
             vm.OpenSettings();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(outDir, vm.DraftOutputFolder);
+            Assert.Equal("Reset to default", vm.Loc.OutputFolderReset);
+            vm.ResetDraftOutputFolder();
+            Assert.Equal(AppPaths.GetDefaultOutputFolder(), vm.DraftOutputFolder);
+            vm.DraftOutputFolder = outDir;
             vm.SelectedLanguage = vm.Languages.First(l => l.Code == "tr");
             Dispatcher.UIThread.RunJobs();
 

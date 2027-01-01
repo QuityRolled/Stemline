@@ -39,13 +39,14 @@ Anahtar değerini bir dosyaya, betiğe, paylaştığınız komut satırına veya
 
 Anahtar `%APPDATA%\Stemline\settings.json` içinde, Windows DPAPI ile geçerli kullanıcıya şifrelenmiş olarak saklanır.
 
-Eski bir `MVSepZinciri` kurulumu varsa `%APPDATA%\MVSepZinciri\settings.json` ilk açılışta `%APPDATA%\Stemline\settings.json` konumuna taşınır; kayıtlı anahtar korunur.
+Eski bir `MVSepZinciri` kurulumu varsa `%APPDATA%\MVSepZinciri\settings.json` ilk açılışta `%APPDATA%\Stemline\settings.json` konumuna taşınır; kayıtlı anahtar korunur. Bu ayar dosyası hâlâ eski varsayılan çıktı klasörünü (`Music\MVSep Zinciri`) gösteriyorsa `Music\Stemline` yapılır.
 
 ## 3. İlk açılış
 
 1. **Sunucu:** varsayılan **Global** (otomatik yönlendirme). Bağlantı testi tüm MVSep bölgelerini dener.
 2. **Zaman aşımı:** istek başına varsayılan 60 saniye; yeniden denemeler 2, 4 ve 8 saniye bekler (toplam 4 deneme).
-3. **Çıktı klasörü:** varsayılan `Müzik\Stemline`; **⋯ → Çıktı klasörünü değiştir…** veya Ayarlar'dan değiştirin.
+3. **Çıktı klasörü:** varsayılan `Music\Stemline`; **⋯ → Çıktı klasörünü değiştir…** veya Ayarlar'dan değiştirin. Ayarlar ekranı tam yolu gösterir; **Varsayılana dön** çıktı klasörünü `Music\Stemline` yoluna geri döndürür.
+   - Eski sürümden kalan ve hâlâ eski varsayılan `Music\MVSep Zinciri` yolunu gösteren ayarlar, ayarlar yüklenirken otomatik olarak `Music\Stemline` yapılır. Kendi seçtiğiniz klasör korunur.
 4. **Dil:** Ayarlar'dan English (varsayılan) veya Türkçe.
 5. **Başarılı işten sonra temps klasörünü temizle:** varsayılan kapalı. Ara adım dosyalarını saklamak istemiyorsanız açın.
 

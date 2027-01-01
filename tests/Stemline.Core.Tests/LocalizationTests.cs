@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Stemline.Core;
 using Xunit;
 
@@ -116,6 +117,50 @@ public sealed class LocalizationTests : IDisposable
         var second = new SettingsStore(newDir, useDpapi: false, legacyDirectory: legacyDir);
         Assert.Equal("legacy-secret-key", second.Load().ApiKey);
         Assert.True(File.Exists(oldStore.FilePath));
+    }
+
+    [Fact]
+    public void LegacySettings_OldDefaultOutputFolder_MapsToNewDefault_ButCustomFolderIsKept()
+    {
+        var legacyDir = Path.Combine(_root, "MVSepZinciri");
+        var newDir = Path.Combine(_root, "Stemline");
+        Directory.CreateDirectory(legacyDir);
+        var legacyDefault = AppPaths.GetLegacyDefaultOutputFolder();
+        var legacyStore = new SettingsStore(legacyDir, useDpapi: false);
+
+        // Eski sürümün yazdığı dosya: çıktı klasörü Music\MVSep Zinciri. Save() normalizes old defaults,
+        // so write the raw legacy JSON like the old version did.
+        File.WriteAllText(legacyStore.FilePath,
+            "{\"apiKeyProtected\":\"\",\"serverId\":\"global\",\"timeoutSeconds\":60,\"outputFolder\":"
+            + JsonSerializer.Serialize(legacyDefault)
+            + ",\"language\":\"en\",\"cleanTempsAfterRun\":false}", Encoding.UTF8);
+
+        var store = new SettingsStore(newDir, useDpapi: false, legacyDirectory: legacyDir);
+        var loaded = store.Load();
+
+        Assert.Equal(AppPaths.GetDefaultOutputFolder(), loaded.OutputFolder);
+        Assert.NotEqual(legacyDefault, loaded.OutputFolder);
+        Assert.EndsWith("Stemline", loaded.OutputFolder);
+        Assert.EndsWith("Stemline", loaded.OutputFolder);
+        Assert.False(loaded.OutputFolder.Contains("MVSep Zinciri", StringComparison.OrdinalIgnoreCase));
+
+        // Kullanıcının kendi seçtiği özel çıktı klasörü korunur.
+        var custom = Path.Combine(_root, "my own output");
+        var customDir = Path.Combine(_root, "StemlineCustom");
+        Directory.CreateDirectory(customDir);
+        var customStore = new SettingsStore(customDir, useDpapi: false);
+        File.WriteAllText(customStore.FilePath,
+            "{\"apiKeyProtected\":\"\",\"serverId\":\"global\",\"timeoutSeconds\":60,\"outputFolder\":"
+            + JsonSerializer.Serialize(custom)
+            + ",\"language\":\"en\",\"cleanTempsAfterRun\":false}", Encoding.UTF8);
+        Assert.Equal(custom, customStore.Load().OutputFolder);
+
+        // Normalize, eski varsayılanı doğrudan verilince de yeni varsayılana çevirir.
+        var direct = new AppSettings { OutputFolder = legacyDefault + Path.DirectorySeparatorChar };
+        direct.Normalize();
+        Assert.Equal(AppPaths.GetDefaultOutputFolder(), direct.OutputFolder);
+        Assert.True(AppPaths.IsLegacyDefaultOutputFolder(legacyDefault));
+        Assert.False(AppPaths.IsLegacyDefaultOutputFolder(custom));
     }
 
     [Fact]

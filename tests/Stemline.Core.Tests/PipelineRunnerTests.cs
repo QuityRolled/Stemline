@@ -279,6 +279,70 @@ public sealed class PipelineRunnerTests : IDisposable
     }
 
     [Fact]
+    public void SanitizeFileName_HandlesWindowsInvalidCharsTrailingDotsAndReservedNames()
+    {
+        Assert.Equal("name", PipelineRunner.SanitizeFileName("name. . ", 20));
+        Assert.Equal("a_b_c_d_e_f_g_h", PipelineRunner.SanitizeFileName("a<b>c:d\"e|f?g*h", 30));
+        Assert.Equal("_CON", PipelineRunner.SanitizeFileName("CON", 10));
+        Assert.Equal("abc", PipelineRunner.SanitizeFileName("abc...def", 4));
+        Assert.Equal("song", PipelineRunner.SanitizeFileName(" . . ", 10));
+        Assert.Equal(32, PipelineRunner.SanitizeFileName(new string('あ', 80), 32).Length);
+    }
+
+    [Fact]
+    public async Task LongUnicodeFileName_UsesShortSafeWorkFolder_AndCheckpointRoundTrips()
+    {
+        var longName = new string('あ', 40) + " 初音ミク [第5回プロセカULTIMATE応募楽曲] " + new string('x', 40) + ".mp3";
+        var input = Path.Combine(_root, longName);
+        File.WriteAllBytes(input, Encoding.ASCII.GetBytes("fake-mp3-input"));
+        var fake = new FakeMvsepApi();
+        var runner = new PipelineRunner(fake, _work);
+
+        // İş klasörü kısaltılmış ve güvenli addan oluşur; aynı dosya yine aynı klasörü verir.
+        var workDir = runner.GetWorkDirectory(input);
+        var dirName = Path.GetFileName(workDir);
+        Assert.Equal(12 + 1 + 32, dirName.Length);
+        Assert.DoesNotContain(".mp3", dirName);
+        Assert.DoesNotContain("初音", dirName);
+        Assert.DoesNotContain(" ", dirName);
+        Assert.Equal(workDir, runner.GetWorkDirectory(input));
+        Assert.StartsWith(_work, workDir);
+
+        var logs = new List<string>();
+        var result = await runner.RunAsync(input, Settings(), _ => { }, logs.Add, CancellationToken.None);
+
+        Assert.True(result.Success);
+        var checkpointPath = Path.Combine(workDir, PipelineRunner.CheckpointFileName);
+        Assert.True(File.Exists(checkpointPath));
+        var cp = System.Text.Json.JsonSerializer.Deserialize<SongCheckpoint>(
+            File.ReadAllText(checkpointPath),
+            new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+            })!;
+        Assert.Equal(Path.GetFullPath(input), cp.InputPath);
+        Assert.True(cp.MatchesPreset(Preset.Default));
+        Assert.Equal(Path.Combine(workDir, PipelineRunner.CheckpointFileName), checkpointPath);
+        Assert.DoesNotContain(logs, l => l.Contains("super-secret-token-123"));
+
+        // Aynı şarkı ikinci kez: aynı iş klasörü ve aynı checkpoint kullanılır, işler tekrarlanmaz.
+        var second = await runner.RunAsync(input, Settings(), _ => { }, _ => { }, CancellationToken.None);
+        Assert.True(second.Success);
+        Assert.Equal(workDir, runner.GetWorkDirectory(input));
+        Assert.Equal(1, fake.CreatedCount(20));
+        Assert.Equal(1, fake.CreatedCount(138));
+        Assert.Equal(1, fake.CreatedCount(47));
+
+        // İş klasörü silinmiş olsa bile checkpoint yazılırken klasör yeniden oluşturulur.
+        Directory.Delete(workDir, recursive: true);
+        var third = await runner.RunAsync(input, Settings(), _ => { }, _ => { }, CancellationToken.None);
+        Assert.True(third.Success);
+        Assert.True(Directory.Exists(workDir));
+        Assert.True(File.Exists(checkpointPath));
+    }
+
+    [Fact]
     public async Task MissingInputFile_GivesClearTurkishError()
     {
         var runner = new PipelineRunner(new FakeMvsepApi(), _work);

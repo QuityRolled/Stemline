@@ -56,6 +56,8 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string TimeoutHint => L.T("TimeoutHint");
     public string OutputFolderLabel => L.T("OutputFolderLabel");
     public string OutputFolderWatermark => L.T("OutputFolderWatermark");
+    public string OutputFolderReset => L.T("OutputFolderReset");
+    public string OutputFolderResetTip => L.T("OutputFolderResetTip");
     public string Browse => L.T("Browse");
     public string LanguageLabel => L.T("LanguageLabel");
     public string LanguageHint => L.T("LanguageHint");

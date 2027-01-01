@@ -119,7 +119,7 @@ All screenshots are 1920×1080 native PNGs captured by the headless UI test (no 
 - Presets and quick slots: `%APPDATA%\Stemline\presets.json`
 - Model list cache: `%LOCALAPPDATA%\Stemline\models-cache.json`
 - Work checkpoints: `%LOCALAPPDATA%\Stemline\work\`
-- Default output root: `Music\Stemline`
+- Default output root: `Music\Stemline` (the old default `Music\MVSep Zinciri` is migrated to it when settings are loaded; a custom folder is kept. **Settings → Reset to default** sets it back)
 
 ## Build and tests
 
@@ -138,6 +138,8 @@ dotnet publish src\Stemline.App\Stemline.App.csproj -c Release -r win-x64 --self
 ```
 
 Or run `.\build.ps1` (Linux: `./build.sh`; UI tests need `libfontconfig1`, or use `SKIP_UI_TESTS=1 ./build.sh`).
+
+The GitHub Actions **Build** workflow runs both test projects and publishes `Stemline.exe` as the `Stemline-win-x64` workflow artifact on every push to `main`.
 
 Project layout:
 

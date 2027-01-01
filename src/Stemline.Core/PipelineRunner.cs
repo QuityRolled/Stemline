@@ -40,13 +40,37 @@ public sealed partial class PipelineRunner
         _models = models;
     }
 
+    public const string CheckpointFileName = "checkpoint.json";
+
+    /// <summary>
+    /// Şarkının iş klasörü. Ad hash + güvenli/kısaltılmış şarkı adından oluşur; aynı dosya yolu ve preset
+    /// her zaman aynı klasörü verir. Klasör oluşturma ve checkpoint yazma aynı yardımcıyı kullanır.
+    /// </summary>
     public string GetWorkDirectory(string inputPath, string? presetSignature = null)
     {
         var full = Path.GetFullPath(inputPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var signature = presetSignature ?? Preset.Default.Signature;
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{full.ToLowerInvariant()}|{signature}"))).ToLowerInvariant()[..12];
-        var name = SanitizeFileName(Path.GetFileNameWithoutExtension(full), 40);
-        return Path.Combine(_workRoot, $"{hash}_{name}");
+        var name = SanitizeFileName(Path.GetFileNameWithoutExtension(full), 32);
+        return EnsureLongPath(Path.Combine(_workRoot, $"{hash}_{name}"));
+    }
+
+    /// <summary>Checkpoint dosyasının tam yolu (uzun yol öneki dahil).</summary>
+    internal static string CheckpointPath(string workDir) =>
+        EnsureLongPath(Path.Combine(workDir, CheckpointFileName));
+
+    /// <summary>Windows'ta 260 karakter sınırını aşan yollar için güvenli uzun yol öneki ekler.</summary>
+    internal static string EnsureLongPath(string path)
+    {
+        if (string.IsNullOrEmpty(path) || !OperatingSystem.IsWindows()) return path;
+        if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) return path;
+        string full;
+        try { full = Path.GetFullPath(path); } catch { return path; }
+        if (full.StartsWith(@"\\?\", StringComparison.Ordinal)) return full;
+        if (full.Length < 240) return full;
+        return full.StartsWith(@"\\", StringComparison.Ordinal)
+            ? @"\\?\UNC\" + full[2..]
+            : @"\\?\" + full;
     }
 
     /// <summary>Diskte bu şarkıya ait yarım kalmış iş varsa kısa bir açıklama döndürür.</summary>
@@ -57,7 +81,7 @@ public sealed partial class PipelineRunner
             preset ??= Preset.Default;
             if (!File.Exists(inputPath)) return null;
             var info = new FileInfo(inputPath);
-            var path = Path.Combine(GetWorkDirectory(inputPath, preset.Signature), "checkpoint.json");
+            var path = CheckpointPath(GetWorkDirectory(inputPath, preset.Signature));
             if (!File.Exists(path)) return null;
             var cp = JsonSerializer.Deserialize<SongCheckpoint>(File.ReadAllText(path, Encoding.UTF8), CheckpointJson);
             if (cp == null || !cp.MatchesSource(info) || !cp.MatchesPreset(preset)) return null;
@@ -853,7 +877,7 @@ public sealed partial class PipelineRunner
         string outputRoot,
         Action<string> onLog)
     {
-        var path = Path.Combine(workDir, "checkpoint.json");
+        var path = CheckpointPath(workDir);
         if (File.Exists(path))
         {
             try
@@ -890,7 +914,9 @@ public sealed partial class PipelineRunner
     private static void SaveCheckpoint(string workDir, SongCheckpoint checkpoint)
     {
         checkpoint.UpdatedAtUtc = DateTime.UtcNow;
-        var path = Path.Combine(workDir, "checkpoint.json");
+        // Klasör adı GetWorkDirectory ile aynıdır; yoksa (ör. kullanıcı sildiyse) yeniden oluştur.
+        Directory.CreateDirectory(workDir);
+        var path = CheckpointPath(workDir);
         var tmp = path + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(checkpoint, CheckpointJson), new UTF8Encoding(false));
         File.Move(tmp, path, overwrite: true);
@@ -898,7 +924,7 @@ public sealed partial class PipelineRunner
 
     private static void ResetWorkDirectory(string workDir)
     {
-        TryDelete(Path.Combine(workDir, "checkpoint.json"));
+        TryDelete(CheckpointPath(workDir));
     }
 
     public static bool IsValidAudio(string? path, string formatOrExtension)
@@ -943,16 +969,35 @@ public sealed partial class PipelineRunner
         return ".wav";
     }
 
-    internal static string SanitizeFileName(string name, int maxLength)
+    public static string SanitizeFileName(string name, int maxLength)
     {
-        var invalid = Path.GetInvalidFileNameChars();
-        var sb = new StringBuilder(name.Length);
-        foreach (var ch in name)
+        // Windows'ta geçersiz adlar her platformda aynı biçimde temizlenir (testler Linux'ta da aynı sonucu verir).
+        var invalid = new HashSet<char>(Path.GetInvalidFileNameChars())
+        {
+            '<', '>', ':', '"', '/', '\\', '|', '?', '*',
+        };
+        var sb = new StringBuilder(name?.Length ?? 0);
+        foreach (var ch in name ?? "")
             sb.Append(invalid.Contains(ch) || char.IsControl(ch) ? '_' : ch);
-        var result = sb.ToString().Trim().TrimEnd('.');
+        var result = sb.ToString().Trim().TrimEnd('.', ' ');
         if (result.Length == 0) result = "song";
-        return result.Length <= maxLength ? result : result[..maxLength];
+        if (result.Length > maxLength)
+        {
+            result = result[..maxLength].TrimEnd('.', ' ');
+            if (result.Length == 0) result = "song";
+        }
+        // Windows'ta ayrılmış aygıt adları (CON, PRN, AUX, NUL, COM1.., LPT1..) sonunda nokta/boşlukla da sorun çıkarır.
+        var stem = result.Split('.')[0].Trim();
+        if (ReservedDeviceNames.Contains(stem)) result = "_" + result;
+        return result;
     }
+
+    private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    };
 
     private static void TryDelete(string path)
     {

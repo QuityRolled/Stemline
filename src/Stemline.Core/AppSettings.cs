@@ -33,6 +33,10 @@ public sealed class AppSettings
         if (string.IsNullOrWhiteSpace(OutputFolder))
             OutputFolder = AppPaths.GetDefaultOutputFolder();
         OutputFolder = OutputFolder.Trim();
+        // Eski sürümün varsayılan çıktı klasörü (Music\MVSep Zinciri) yeni varsayılana taşınır;
+        // kullanıcının kendi seçtiği özel klasör korunur.
+        if (AppPaths.IsLegacyDefaultOutputFolder(OutputFolder))
+            OutputFolder = AppPaths.GetDefaultOutputFolder();
         Language = L.FromCode(Language) == AppLanguage.Turkish ? "tr" : "en";
     }
 
@@ -51,6 +55,7 @@ public static class AppPaths
 {
     public const string AppFolderName = "Stemline";
     public const string LegacyAppFolderName = "MVSepZinciri";
+    public const string LegacyDefaultOutputFolderName = "MVSep Zinciri";
 
     public static string AppDataDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppFolderName);
@@ -71,6 +76,39 @@ public static class AppPaths
         if (string.IsNullOrWhiteSpace(music))
             music = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return Path.Combine(music, AppFolderName);
+    }
+
+    /// <summary>Eski sürümün varsayılan çıktı klasörü: Music\MVSep Zinciri.</summary>
+    public static string GetLegacyDefaultOutputFolder()
+    {
+        var music = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
+        if (string.IsNullOrWhiteSpace(music))
+            music = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (string.IsNullOrWhiteSpace(music))
+            music = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return Path.Combine(music, LegacyDefaultOutputFolderName);
+    }
+
+    /// <summary>Verilen çıktı klasörü eski varsayılan klasörle aynı mı?</summary>
+    public static bool IsLegacyDefaultOutputFolder(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) return false;
+        try
+        {
+            var candidate = NormalizeFolder(folder);
+            return string.Equals(candidate, NormalizeFolder(GetLegacyDefaultOutputFolder()), StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string NormalizeFolder(string folder)
+    {
+        var expanded = Environment.ExpandEnvironmentVariables(folder.Trim().Trim('"'));
+        var full = Path.GetFullPath(expanded);
+        return full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
     }
 }
 

@@ -391,6 +391,12 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ResetOutputFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm == null || Vm.IsRunning) return;
+        Vm.ResetDraftOutputFolder();
+    }
+
     private void OpenOutputFolder_Click(object? sender, RoutedEventArgs e)
     {
         if (Vm == null) return;

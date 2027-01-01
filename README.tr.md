@@ -119,7 +119,7 @@ Tüm ekran görüntüleri başsız UI testinin yakaladığı 1920×1080 doğal P
 - Presetler ve hızlı slotlar: `%APPDATA%\Stemline\presets.json`
 - Model listesi önbelleği: `%LOCALAPPDATA%\Stemline\models-cache.json`
 - Çalışma checkpoint'leri: `%LOCALAPPDATA%\Stemline\work\`
-- Varsayılan çıktı kökü: `Müzik\Stemline`
+- Varsayılan çıktı kökü: `Music\Stemline` (eski varsayılan `Music\MVSep Zinciri` ayarlar yüklenirken buna taşınır; özel klasör korunur. **Ayarlar → Varsayılana dön** varsayılan yola geri döndürür)
 
 ## Geliştirme ve test
 
@@ -138,6 +138,8 @@ dotnet publish src\Stemline.App\Stemline.App.csproj -c Release -r win-x64 --self
 ```
 
 Hepsini sırayla yapmak için: `.\build.ps1` (Linux: `./build.sh`; arayüz testleri için `libfontconfig1` gerekir, yoksa `SKIP_UI_TESTS=1 ./build.sh`).
+
+GitHub Actions **Build** iş akışı her `main` push'unda iki test projesini çalıştırır ve `Stemline.exe` dosyasını `Stemline-win-x64` iş akışı artifact'i olarak yükler.
 
 Proje yapısı:
 

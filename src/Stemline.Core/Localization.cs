@@ -369,6 +369,8 @@ public static class L
         ["TimeoutHint"] = ("Each request times out if it gets no response within this time. On connection errors it waits 2, 4 and 8 seconds and retries 4 times in total.", "Her istek bu süre içinde yanıt vermezse zaman aşımına uğrar. Bağlantı hatasında 2, 4 ve 8 saniye beklenip toplam 4 kez denenir."),
         ["OutputFolderLabel"] = ("Output folder", "Çıktı klasörü"),
         ["OutputFolderWatermark"] = ("Folder where WAV files will be saved", "WAV dosyalarının kaydedileceği klasör"),
+        ["OutputFolderReset"] = ("Reset to default", "Varsayılana dön"),
+        ["OutputFolderResetTip"] = ("Set the output folder back to the default: Music\\Stemline", "Çıktı klasörünü varsayılana döndür: Music\\Stemline"),
         ["Browse"] = ("Browse", "Gözat"),
         ["LanguageLabel"] = ("Language", "Dil"),
         ["LanguageHint"] = ("The app opens in English by default. The change applies immediately.", "Uygulama varsayılan olarak İngilizce açılır. Değişiklik hemen uygulanır."),

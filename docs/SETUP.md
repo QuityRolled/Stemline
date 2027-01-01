@@ -39,13 +39,14 @@ Do not put the key value in a file, a script, a command line you share, or the r
 
 The key is stored in `%APPDATA%\Stemline\settings.json`, encrypted with Windows DPAPI for the current user.
 
-If an old `MVSepZinciri` installation exists, its `%APPDATA%\MVSepZinciri\settings.json` is moved to `%APPDATA%\Stemline\settings.json` on first launch; the saved key is kept.
+If an old `MVSepZinciri` installation exists, its `%APPDATA%\MVSepZinciri\settings.json` is moved to `%APPDATA%\Stemline\settings.json` on first launch; the saved key is kept. If that settings file still contains the old default output folder `Music\MVSep Zinciri`, it becomes `Music\Stemline`.
 
 ## 3. First run
 
 1. **Server:** the default is **Global** (automatic routing). The connection test checks all MVSep regions.
 2. **Timeout:** default 60 seconds per request; retries wait 2, 4 and 8 seconds (4 attempts total).
-3. **Output folder:** default `Music\Stemline`; change it with **⋯ → Change output folder…** or in Settings.
+3. **Output folder:** default `Music\Stemline`; change it with **⋯ → Change output folder…** or in Settings. The Settings screen shows the full path; **Reset to default** sets it back to `Music\Stemline`.
+   - Settings from an older version that still point to the old default `Music\MVSep Zinciri` are moved to `Music\Stemline` automatically when settings load. A folder you chose yourself is kept.
 4. **Language:** English (default) or Türkçe in Settings.
 5. **Clean temps after a successful run:** off by default. Turn it on if you do not want to keep intermediate step files.
 

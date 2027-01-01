@@ -399,9 +399,10 @@
             <TextBlock Text="{Binding Loc.TimeoutHint}" FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" />
 
             <TextBlock Text="{Binding Loc.OutputFolderLabel}" FontSize="12" FontWeight="SemiBold" Foreground="#cbd5ee" Margin="0,2,0,0" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding DraftOutputFolder, Mode=TwoWay}" Watermark="{Binding Loc.OutputFolderWatermark}" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <TextBox Text="{Binding DraftOutputFolder, Mode=TwoWay}" Watermark="{Binding Loc.OutputFolderWatermark}" ToolTip.Tip="{Binding DraftOutputFolder}" />
               <Button Grid.Column="1" Classes="soft" Content="{Binding Loc.Browse}" Click="BrowseOutputFolder_Click" Padding="16,8" MinHeight="42" />
+              <Button Grid.Column="2" Classes="soft" Content="{Binding Loc.OutputFolderReset}" Click="ResetOutputFolder_Click" ToolTip.Tip="{Binding Loc.OutputFolderResetTip}" Padding="14,8" MinHeight="42" />
             </Grid>
 
             <Grid ColumnDefinitions="*,12,220" Margin="0,2,0,0">

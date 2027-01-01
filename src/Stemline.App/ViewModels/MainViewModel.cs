@@ -681,6 +681,12 @@ public sealed partial class MainViewModel : ObservableObject
         set => SetProperty(ref _draftOutputFolder, value ?? "");
     }
 
+    /// <summary>Ayarlar ekranındaki çıktı klasörünü varsayılan yola (Music\Stemline) döndürür.</summary>
+    public void ResetDraftOutputFolder()
+    {
+        DraftOutputFolder = AppPaths.GetDefaultOutputFolder();
+    }
+
     public bool DraftCleanTemps
     {
         get => _draftCleanTemps;
