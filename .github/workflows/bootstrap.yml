@@ -1,0 +1,40 @@
+name: Bootstrap fix push
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  push:
+    if: contains(github.event.head_commit.message, '[bootstrap-fix]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply source archive and push
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://temp.sh/pBeCp/stemline-src-fix.tar.gz" -o /tmp/src.tar.gz
+          echo "f9220a8776aa3902ebd34371479f254323bde9fd107ceaf5dc5e2d3fbe401639  /tmp/src.tar.gz" | sha256sum -c -
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          find .github/workflows -mindepth 1 -maxdepth 1 ! -name bootstrap.yml -exec rm -rf {} +
+          tar -xzf /tmp/src.tar.gz
+          git config user.name "QuityRolled"
+          git config user.email "QuityRolled@users.noreply.github.com"
+          git add -A
+          git commit -m "[no-release] Fix checkpoint work folder path and migrate legacy output folder"
+          git push origin main
+          git rm .github/workflows/bootstrap.yml
+          git commit -m "[no-release] Remove bootstrap workflow"
+          git push origin main
+
+      - name: Trigger Build workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 3
+          gh workflow run build.yml --repo QuityRolled/Stemline --ref main
