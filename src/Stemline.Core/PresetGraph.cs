@@ -302,11 +302,11 @@ public sealed class PresetGraph
             if (node.Pos is { Count: >= 2 }) continue;
             node.Pos = node.Type switch
             {
-                GraphNodeType.Input => [40, 300 + 250 * inp++],
-                GraphNodeType.Algorithm => [340, 60 + 250 * algo++],
-                GraphNodeType.Ensemble => [700, 60 + 250 * ens++],
-                GraphNodeType.Output => [1060, 100 + 250 * outp++],
-                _ => [340, 60 + 250 * algo++],
+                GraphNodeType.Input => [20, 220 + 330 * inp++],
+                GraphNodeType.Algorithm => [220, 160 + 330 * algo++],
+                GraphNodeType.Ensemble => [640, 160 + 330 * ens++],
+                GraphNodeType.Output => [1180, 120 + 330 * outp++],
+                _ => [220, 160 + 330 * algo++],
             };
         }
     }
@@ -554,7 +554,7 @@ public sealed class PresetGraph
     {
         if (steps.Count == 0) throw new PresetFormatException(L.T("PresetErrNoSteps"));
         var graph = new PresetGraph();
-        var input = new PresetGraphNode { Id = "n0", Type = GraphNodeType.Input, Pos = [40, 300] };
+        var input = new PresetGraphNode { Id = "n0", Type = GraphNodeType.Input, Pos = [20, 220] };
         graph.Nodes.Add(input);
 
         var previous = "n0";
@@ -565,7 +565,7 @@ public sealed class PresetGraph
             {
                 Id = $"n{i + 1}",
                 Type = GraphNodeType.Algorithm,
-                Pos = [340, 60 + 250 * i],
+                Pos = [220 + 300 * i, 160],
                 RenderId = step.ModelId,
                 ModelName = step.ModelName,
                 OutputFormat = PresetStep.NormalizeFormat(step.OutputFormat),
@@ -579,8 +579,9 @@ public sealed class PresetGraph
             previous = node.Id;
         }
 
-        var vocals = new PresetGraphNode { Id = $"n{steps.Count + 1}", Type = GraphNodeType.Output, Pos = [1060, 100], Label = "Vocal" };
-        var instrumental = new PresetGraphNode { Id = $"n{steps.Count + 2}", Type = GraphNodeType.Output, Pos = [1060, 420], Label = "Instrumental" };
+        var outX = 220 + 300 * steps.Count + 60;
+        var vocals = new PresetGraphNode { Id = $"n{steps.Count + 1}", Type = GraphNodeType.Output, Pos = [outX, 120], Label = "Vocal" };
+        var instrumental = new PresetGraphNode { Id = $"n{steps.Count + 2}", Type = GraphNodeType.Output, Pos = [outX, 420], Label = "Instrumental" };
         graph.Nodes.Add(vocals);
         graph.Nodes.Add(instrumental);
         graph.Edges.Add(new PresetGraphEdge { FromNode = previous, FromPort = "vocals", ToNode = vocals.Id, ToPort = "in" });
