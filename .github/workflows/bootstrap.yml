@@ -1,0 +1,88 @@
+name: Bootstrap v1.1.0
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Replace source with Stemline v1.1.0
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/source.tar.gz https://tmpfiles.org/dl/wKeSe1ye8fU3/source.tar.gz
+          curl -fsSL -o /tmp/Stemline.exe https://tmpfiles.org/dl/wIeqeOy484kc/stemline.exe
+          ls -la /tmp/source.tar.gz /tmp/Stemline.exe
+          cp .github/workflows/bootstrap.yml /tmp/bootstrap.yml
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p .github/workflows
+          cp /tmp/bootstrap.yml .github/workflows/bootstrap.yml
+          tar -xzf /tmp/source.tar.gz -C .
+          git config user.name "QuityRolled"
+          git config user.email "QuityRolled@users.noreply.github.com"
+          git add -A
+          git commit -m "Rebrand to Stemline v1.1.0: English default, Turkish option, settings migration"
+          git push origin HEAD:main
+      - name: Create release v1.1.0 and upload asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cat > /tmp/notes.md <<'EOF'
+          # Stemline v1.1.0
+
+          Stemline is a Windows 10/11 desktop app that cleans vocals through a three-step MVSep API chain: Demucs4 HT -> DeEffect -> Clean Vocals. It produces a 16-bit WAV vocal and a 16-bit WAV instrumental for each song.
+
+          ## What's new
+          - Rebranded from MVSep Zinciri to Stemline (window, icon text, logs, folders, executable name `Stemline.exe`).
+          - The app opens in English by default. A new language selector in Settings switches between English and Turkce instantly.
+          - Settings live in `%APPDATA%\Stemline\settings.json`. An old `%APPDATA%\MVSepZinciri\settings.json` file is moved automatically on first launch; the saved API key is kept.
+          - The old v1.0.0 release stays available.
+
+          ## Download
+          Download `Stemline.exe` below (single file, about 89 MB). .NET is not required.
+
+          > Windows SmartScreen may warn that the app is unsigned ("Windows protected your PC"). Click More info -> Run anyway.
+
+          ## API key
+          Use the `MVSEP_API_KEY` environment variable (recommended) or paste the key in Settings -> MVSep API key. The key is never written to the repository, the logs or the release notes.
+
+          # Stemline v1.1.0 (Turkce)
+
+          Stemline, Windows 10/11 uzerinde calisan ve bir sarkiyi Demucs4 HT -> DeEffect -> Clean Vocals zincirinden geciren masaustu uygulamasidir. Her sarki icin 16-bit WAV vokal ve 16-bit WAV enstrumantal uretir.
+
+          ## Yenilikler
+          - MVSep Zinciri adi Stemline oldu (pencere, simge metni, loglar, klasorler ve exe adi `Stemline.exe`).
+          - Uygulama varsayilan olarak Ingilizce acilir. Ayarlar'daki dil secici ile English / Turkce aninda degistirilir.
+          - Ayarlar `%APPDATA%\Stemline\settings.json` icinde tutulur. Eski `%APPDATA%\MVSepZinciri\settings.json` dosyasi ilk acilista otomatik tasinir; kayitli API anahtari korunur.
+          - Eski v1.0.0 surumu yayinda kalir.
+
+          ## Indirme
+          Asagidaki `Stemline.exe` dosyasini indir (tek dosya, yaklasik 89 MB). .NET kurulumu gerekmez.
+
+          > Exe imzasiz oldugu icin Windows SmartScreen "Windows korumali bilgisayarinizi korudu" uyarisi gosterebilir. Daha fazla bilgi -> Yine de calistir.
+
+          ## API anahtari
+          `MVSEP_API_KEY` ortam degiskenini kullan (onerilen) veya anahtari Ayarlar -> MVSep API anahtari alanina yapistir. Anahtar depoya, loglara veya surum notlarina yazilmaz.
+          EOF
+          payload=$(python3 -c 'import json; print(json.dumps({"tag_name":"v1.1.0","target_commitish":"main","name":"Stemline v1.1.0","body":open("/tmp/notes.md",encoding="utf-8").read(),"draft":False,"prerelease":False,"make_latest":"true"}))')
+          curl -fsSL -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" https://api.github.com/repos/${{ github.repository }}/releases -d "$payload" -o /tmp/release.json
+          id=$(python3 -c 'import json; print(json.load(open("/tmp/release.json"))["id"])')
+          echo "release id=$id"
+          curl -fsSL -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" --data-binary @/tmp/Stemline.exe "https://uploads.github.com/repos/${{ github.repository }}/releases/$id/assets?name=Stemline.exe" -o /tmp/asset.json
+          python3 -c 'import json; d=json.load(open("/tmp/asset.json")); print("asset", d["name"], d["size"], d["state"], d.get("digest"))'
+      - name: Remove temporary workflow
+        run: |
+          set -euo pipefail
+          git rm -f .github/workflows/bootstrap.yml
+          git config user.name "QuityRolled"
+          git config user.email "QuityRolled@users.noreply.github.com"
+          git commit -m "Remove temporary bootstrap workflow"
+          git push origin HEAD:main
