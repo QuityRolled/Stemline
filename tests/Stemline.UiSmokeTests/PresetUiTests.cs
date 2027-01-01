@@ -145,11 +145,12 @@ public sealed class PresetUiTests
                 "nodes": {
                   "n1": { "type": "input", "pos": [40, 200], "params": {} },
                   "n2": { "type": "algorithm", "pos": [320, 80], "params": { "render_id": 20, "options": { "model_type": "0" } } },
-                  "n3": { "type": "ensemble", "pos": [680, 180], "params": { "inputs": 1, "weights": "1", "mode": "avg_wave" } },
+                  "n3": { "type": "ensemble", "pos": [680, 180], "params": { "inputs": 2, "weights": "1 1", "mode": "avg_wave" } },
                   "n4": { "type": "output", "pos": [960, 180], "params": { "label": "vocals" } }
                 },
                 "edges": [
                   { "from": ["n1", "out"], "to": ["n2", "in"] },
+                  { "from": ["n1", "out"], "to": ["n3", "in2"] },
                   { "from": ["n2", "vocals"], "to": ["n3", "in1"] },
                   { "from": ["n3", "out"], "to": ["n4", "in"] }
                 ]
@@ -164,7 +165,7 @@ public sealed class PresetUiTests
             var graphExport = Path.Combine(temp, "mvsep-export.json");
             vm.ExportSelectedPreset(graphExport);
             var graphExportText = File.ReadAllText(graphExport);
-            Assert.Contains("\"weights\": \"1\"", graphExportText);
+            Assert.Contains("\"weights\": \"1 1\"", graphExportText);
             Assert.Contains("\"label\": \"vocals\"", graphExportText);
             Assert.DoesNotContain("not documented", vm.Loc.PresetMvsepImportHelp, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("not publicly documented", vm.Loc.PresetMvsepImportHelp, StringComparison.OrdinalIgnoreCase);

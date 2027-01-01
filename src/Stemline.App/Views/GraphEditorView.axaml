@@ -1,0 +1,205 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Stemline.App.Views"
+             x:Class="Stemline.App.Views.GraphEditorView"
+             Background="Transparent">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Araç çubuğu -->
+    <Border Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="14" Padding="10,8">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Classes="soft" Content="{Binding $parent[Window].DataContext.Loc.GraphAddAlgorithm}" Click="AddAlgorithm_Click" MinHeight="32" Padding="12,5" FontSize="11.5" />
+          <Button Classes="soft" Content="{Binding $parent[Window].DataContext.Loc.GraphAddEnsemble}" Click="AddEnsemble_Click" MinHeight="32" Padding="12,5" FontSize="11.5" />
+          <Button Classes="soft" Content="{Binding $parent[Window].DataContext.Loc.GraphAddOutput}" Click="AddOutput_Click" MinHeight="32" Padding="12,5" FontSize="11.5" />
+          <Border Width="1" Background="#26314c" Margin="4,4" />
+          <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphUndo}" Click="Undo_Click" IsEnabled="{Binding CanUndo}" MinHeight="32" Padding="10,5" FontSize="11.5" />
+          <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphRedo}" Click="Redo_Click" IsEnabled="{Binding CanRedo}" MinHeight="32" Padding="10,5" FontSize="11.5" />
+          <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphCopy}" Click="Copy_Click" MinHeight="32" Padding="10,5" FontSize="11.5" />
+          <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphPaste}" Click="Paste_Click" MinHeight="32" Padding="10,5" FontSize="11.5" />
+          <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphDelete}" Click="Delete_Click" MinHeight="32" Padding="10,5" FontSize="11.5" Foreground="#ffb3c0" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{Binding ValidationSummary}" FontSize="11" Foreground="#ffb3c0" IsVisible="{Binding HasErrors}" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ValidationSummary}" />
+          <TextBlock Text="{Binding ValidationSummary}" FontSize="11" Foreground="#7ee8c1" IsVisible="{Binding IsValid}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Tuval -->
+    <Border Grid.Row="1" x:Name="Viewport" Background="#0b1020" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="14"
+            ClipToBounds="True" Focusable="True" Margin="0,8,0,0"
+            PointerPressed="Viewport_PointerPressed"
+            PointerMoved="Viewport_PointerMoved"
+            PointerReleased="Viewport_PointerReleased"
+            PointerWheelChanged="Viewport_PointerWheelChanged">
+      <Grid>
+        <views:GraphBackdropControl x:Name="Backdrop" />
+        <Canvas x:Name="World" Width="6000" Height="4000" RenderTransformOrigin="0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <views:GraphEdgesControl x:Name="EdgesLayer" Width="6000" Height="4000" IsHitTestVisible="False" />
+          <ItemsControl x:Name="NodesHost" ItemsSource="{Binding Nodes}" Width="6000" Height="4000">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <Canvas />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.Styles>
+              <Style Selector="ItemsControl ContentPresenter">
+                <Setter Property="Canvas.Left" Value="{Binding X}" />
+                <Setter Property="Canvas.Top" Value="{Binding Y}" />
+              </Style>
+            </ItemsControl.Styles>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="#141b2d" BorderBrush="{Binding CardBorderBrush}" BorderThickness="{Binding CardBorderThickness}"
+                        CornerRadius="14" Width="{Binding Width}" BoxShadow="0 10 26 0 #66000000"
+                        PointerPressed="NodeCard_PointerPressed">
+                  <StackPanel>
+                    <Border x:Name="NodeHeader" Background="#1b2438" CornerRadius="12,12,0,0" Padding="10,8"
+                            PointerPressed="NodeHeader_PointerPressed" PointerMoved="NodeHeader_PointerMoved"
+                            PointerReleased="NodeHeader_PointerReleased" Cursor="SizeAll">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Ellipse Width="8" Height="8" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding Id}" FontSize="10" Foreground="#7180a1" VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                    <Border IsVisible="{Binding HasError}" Background="#7a1f33" Padding="8,5">
+                      <TextBlock Text="{Binding ErrorText}" Foreground="#ffd7df" FontSize="10.5" TextWrapping="Wrap" />
+                    </Border>
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,8">
+                      <ItemsControl Grid.Column="0" ItemsSource="{Binding InputPorts}" Margin="-18,0,0,0" VerticalAlignment="Center">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <StackPanel Margin="0,4" ToolTip.Tip="{Binding Tip}" HorizontalAlignment="Center">
+                              <Ellipse Width="16" Height="16" Fill="{Binding Brush}" Stroke="{Binding SocketBorder}" StrokeThickness="2" Cursor="Cross"
+                                       Loaded="Port_Loaded" Unloaded="Port_Unloaded" PointerPressed="Port_PointerPressed" />
+                              <TextBlock Text="{Binding Label}" FontSize="9" Foreground="#8f9cbd" HorizontalAlignment="Center" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+
+                      <StackPanel Grid.Column="1" Margin="8,0" Spacing="5">
+                        <TextBlock Text="{Binding InputHint}" FontSize="11.5" Foreground="#cbd5ee" TextWrapping="Wrap" IsVisible="{Binding IsInput}" />
+
+                        <StackPanel Spacing="5" IsVisible="{Binding IsAlgorithm}">
+                          <ComboBox ItemsSource="{Binding ModelChoices}" SelectedItem="{Binding SelectedModel, Mode=TwoWay}"
+                                    HorizontalAlignment="Stretch" MaxDropDownHeight="340" FontSize="11.5">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Name}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                          <ItemsControl ItemsSource="{Binding Options}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate>
+                                <StackPanel Spacing="2" Margin="0,2,0,0">
+                                  <TextBlock Text="{Binding Label}" FontSize="10" Foreground="#98a4c2" TextWrapping="Wrap" />
+                                  <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                                            IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch" MaxDropDownHeight="320" FontSize="11">
+                                    <ComboBox.ItemTemplate>
+                                      <DataTemplate>
+                                        <TextBlock Text="{Binding Label}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                      </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                  </ComboBox>
+                                  <TextBox Text="{Binding FreeText, Mode=TwoWay}" IsVisible="{Binding IsFreeText}" FontSize="11" MinHeight="28" />
+                                </StackPanel>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5" IsVisible="{Binding IsEnsemble}">
+                          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="5">
+                            <TextBlock Text="{Binding InputsLabel}" FontSize="11" Foreground="#cbd5ee" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="quiet" Content="−" Click="RemoveInput_Click" MinHeight="26" MinWidth="26" Padding="6,2" />
+                            <TextBlock Grid.Column="2" Text="{Binding InputsText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#f2f5ff" VerticalAlignment="Center" MinWidth="16" TextAlignment="Center" />
+                            <Button Grid.Column="3" Classes="quiet" Content="+" Click="AddInput_Click" MinHeight="26" MinWidth="26" Padding="6,2" />
+                          </Grid>
+                          <ItemsControl ItemsSource="{Binding Weights}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate>
+                                <Grid ColumnDefinitions="42,*" ColumnSpacing="5" Margin="0,1">
+                                  <TextBlock Text="{Binding Label}" FontSize="10.5" Foreground="#98a4c2" VerticalAlignment="Center" />
+                                  <TextBox Grid.Column="1" Text="{Binding Text, Mode=TwoWay}" FontSize="11" MinHeight="26" Padding="6,3" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <TextBlock Text="{Binding WeightTotalText}" FontSize="11" FontWeight="SemiBold" Foreground="#cbd5ee" />
+                          <TextBlock Text="{Binding WeightsInvalidText}" FontSize="10" Foreground="#ff9eab" TextWrapping="Wrap" IsVisible="{Binding WeightInvalid}" />
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding ModeLabel}" FontSize="10" Foreground="#98a4c2" />
+                            <ComboBox ItemsSource="{Binding ModeChoices}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11">
+                              <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                  <TextBlock Text="{Binding Label}" FontSize="11" />
+                                </DataTemplate>
+                              </ComboBox.ItemTemplate>
+                            </ComboBox>
+                          </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5" IsVisible="{Binding IsOutput}">
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding LabelCaption}" FontSize="10" Foreground="#98a4c2" />
+                            <TextBox Text="{Binding LabelText, Mode=TwoWay}" FontSize="11" MinHeight="28" />
+                          </StackPanel>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding ReencodeCaption}" FontSize="10" Foreground="#98a4c2" />
+                            <ComboBox ItemsSource="{Binding FormatChoices}" SelectedItem="{Binding SelectedFormat, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11">
+                              <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                  <TextBlock Text="{Binding Label}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                              </ComboBox.ItemTemplate>
+                            </ComboBox>
+                          </StackPanel>
+                        </StackPanel>
+                      </StackPanel>
+
+                      <ItemsControl Grid.Column="2" ItemsSource="{Binding OutputPorts}" Margin="0,0,-18,0" VerticalAlignment="Center">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <StackPanel Margin="0,4" ToolTip.Tip="{Binding Tip}" HorizontalAlignment="Center">
+                              <TextBlock Text="{Binding Label}" FontSize="9" Foreground="#8f9cbd" HorizontalAlignment="Center" />
+                              <Ellipse Width="16" Height="16" Fill="{Binding Brush}" Stroke="{Binding SocketBorder}" StrokeThickness="2" Cursor="Cross"
+                                       Loaded="Port_Loaded" Unloaded="Port_Unloaded" PointerPressed="Port_PointerPressed" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Canvas>
+
+        <!-- Seçim dikdörtgeni (ekran koordinatı) -->
+        <Border x:Name="Marquee" IsVisible="False" Background="#33ff7ab6" BorderBrush="#ff7ab6" BorderThickness="1"
+                HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />
+
+        <!-- Sağ tık / çift tık ekleme menüsü -->
+        <Border x:Name="AddMenu" IsVisible="False" Background="#182137" BorderBrush="#35435f" BorderThickness="1"
+                CornerRadius="10" Padding="6" HorizontalAlignment="Left" VerticalAlignment="Top" ZIndex="20"
+                BoxShadow="0 12 30 0 #99000000">
+          <StackPanel Spacing="2" MinWidth="150">
+            <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphAddAlgorithm}" Click="MenuAddAlgorithm_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="11.5" Padding="10,6" />
+            <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphAddEnsemble}" Click="MenuAddEnsemble_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="11.5" Padding="10,6" />
+            <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphAddOutput}" Click="MenuAddOutput_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" FontSize="11.5" Padding="10,6" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- Alt bilgi -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="2,8,2,0">
+      <TextBlock Text="{Binding $parent[Window].DataContext.Loc.GraphEditorHint}" FontSize="10.5" Foreground="#7c89a8" TextWrapping="Wrap" MaxWidth="1180" />
+      <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="11" Foreground="#ffb27a" VerticalAlignment="Center" Margin="12,0,0,0" />
+    </Grid>
+  </Grid>
+</UserControl>

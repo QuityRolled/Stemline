@@ -108,4 +108,34 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string PresetGraphHint => L.T("PresetGraphHint");
     public string CleanTempsLabel => L.T("CleanTempsLabel");
     public string CleanTempsHint => L.T("CleanTempsHint");
+
+    // v1.4.0: grafik editörü
+    public string GraphEditorTitle => L.T("GraphEditorTitle");
+    public string GraphEditorHint => L.T("GraphEditorHint");
+    public string GraphAddAlgorithm => L.T("GraphAddAlgorithm");
+    public string GraphAddEnsemble => L.T("GraphAddEnsemble");
+    public string GraphAddOutput => L.T("GraphAddOutput");
+    public string GraphUndo => L.T("GraphUndo");
+    public string GraphRedo => L.T("GraphRedo");
+    public string GraphCopy => L.T("GraphCopy");
+    public string GraphPaste => L.T("GraphPaste");
+    public string GraphDelete => L.T("GraphDelete");
+    public string GraphExport => L.T("GraphExport");
+    public string GraphSave => L.T("GraphSave");
+    public string GraphEditorButton => L.T("GraphEditorButton");
+    public string GraphEditorCloseConfirmTitle => L.T("GraphEditorCloseConfirmTitle");
+    public string GraphEditorCloseConfirmText => L.T("GraphEditorCloseConfirmText");
+    public string GraphEditorSaveAndClose => L.T("GraphEditorSaveAndClose");
+    public string GraphEditorDiscard => L.T("GraphEditorDiscard");
+    public string GraphEditorConvertTitle => L.T("GraphEditorConvertTitle");
+    public string GraphEditorConvertText => L.T("GraphEditorConvertText");
+    public string GraphEditorConvertConfirm => L.T("GraphEditorConvertConfirm");
+    public string GraphEditorLabel => L.T("GraphEditorLabel");
+    public string GraphEditorInputs => L.T("GraphEditorInputs");
+    public string GraphEditorMode => L.T("GraphEditorMode");
+    public string GraphEditorReencode => L.T("GraphEditorReencode");
+    public string GraphEditorOutputs => L.T("GraphEditorOutputs");
+    public string GraphEditorOk => L.T("GraphEditorOk");
+    public string GraphEditorInvalid => L.T("GraphEditorInvalid");
+    public string GraphEditorCloseConfirm => L.T("GraphEditorCloseConfirmTitle");
 }

@@ -552,11 +552,16 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
-                      <StackPanel Spacing="2" Margin="0,3">
-                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#ffb27a" />
-                        <TextBlock Text="{Binding StepsText}" FontSize="10.5" Foreground="#7c89a8" TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,3">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#ffb27a" />
+                          <TextBlock Text="{Binding StepsText}" FontSize="10.5" Foreground="#7c89a8" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="soft" Content="{Binding $parent[Window].DataContext.Loc.GraphEditorButton}"
+                                Click="EditPreset_Click" IsVisible="{Binding CanEdit}" VerticalAlignment="Center"
+                                Padding="8,4" MinHeight="28" FontSize="10.5" />
+                      </Grid>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
@@ -724,6 +729,73 @@
               </Button>
             </StackPanel>
           </Grid>
+        </Grid>
+      </Border>
+
+      <!-- Görsel grafik editörü (v1.4.0) -->
+      <Border IsVisible="{Binding IsGraphEditorOpen}"
+              Width="1580"
+              MaxHeight="930"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="#151c2e"
+              BorderBrush="#26314c"
+              BorderThickness="1"
+              CornerRadius="24"
+              Padding="22,18"
+              BoxShadow="0 24 70 0 #B3000000">
+        <Grid RowDefinitions="Auto,*" RowSpacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Loc.GraphEditorTitle}" FontSize="20" FontWeight="SemiBold" Foreground="#f2f5ff" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Loc.PresetNameLabel}" FontSize="11.5" Foreground="#98a4c2" VerticalAlignment="Center" Margin="10,0,0,0" />
+              <TextBox Text="{Binding Editor.PresetName, Mode=TwoWay}" Width="300" FontSize="12" MinHeight="34" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <Button Classes="soft" Content="{Binding Loc.GraphExport}" Click="ExportEditorPreset_Click" MinHeight="38" Padding="14,7" FontSize="12" />
+              <Button Classes="primary" Click="SaveEditorPreset_Click" MinHeight="38" Padding="18,7">
+                <TextBlock Text="{Binding Loc.GraphSave}" Foreground="#20141d" FontWeight="Bold" FontSize="12" />
+              </Button>
+              <Button Classes="rowx" Content="×" Click="CloseEditor_Click" ToolTip.Tip="{Binding Loc.Close}" />
+            </StackPanel>
+          </Grid>
+
+          <views:GraphEditorView Grid.Row="1" DataContext="{Binding Editor}" />
+
+          <!-- Kaydetmeden kapatma onayı -->
+          <Border Grid.RowSpan="2" IsVisible="{Binding Editor.ShowCloseConfirm}" Background="#E6080c16" CornerRadius="18" ZIndex="50" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <Border Background="#182137" BorderBrush="#35435f" BorderThickness="1" CornerRadius="18" Padding="24,20"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" BoxShadow="0 18 50 0 #B3000000">
+              <StackPanel Spacing="12">
+                <TextBlock Text="{Binding Loc.GraphEditorCloseConfirmTitle}" FontSize="17" FontWeight="SemiBold" Foreground="#f2f5ff" />
+                <TextBlock Text="{Binding Loc.GraphEditorCloseConfirmText}" FontSize="12" Foreground="#98a4c2" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+                  <Button Classes="soft" Content="{Binding Loc.CancelButtonDialog}" Click="EditorConfirmCancel_Click" MinHeight="38" Padding="16,7" />
+                  <Button Classes="soft" Content="{Binding Loc.GraphEditorDiscard}" Click="EditorDiscard_Click" MinHeight="38" Padding="16,7" Foreground="#ffb3c0" />
+                  <Button Classes="primary" Click="EditorSaveClose_Click" MinHeight="38" Padding="18,7">
+                    <TextBlock Text="{Binding Loc.GraphEditorSaveAndClose}" Foreground="#20141d" FontWeight="Bold" FontSize="12" />
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Border>
+
+          <!-- Lineer → grafik dönüşüm onayı -->
+          <Border Grid.RowSpan="2" IsVisible="{Binding Editor.ShowConvertConfirm}" Background="#E6080c16" CornerRadius="18" ZIndex="51" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <Border Background="#182137" BorderBrush="#35435f" BorderThickness="1" CornerRadius="18" Padding="24,20"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" BoxShadow="0 18 50 0 #B3000000">
+              <StackPanel Spacing="12">
+                <TextBlock Text="{Binding Loc.GraphEditorConvertTitle}" FontSize="17" FontWeight="SemiBold" Foreground="#f2f5ff" />
+                <TextBlock Text="{Binding Loc.GraphEditorConvertText}" FontSize="12" Foreground="#98a4c2" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+                  <Button Classes="soft" Content="{Binding Loc.CancelButtonDialog}" Click="EditorConfirmCancel_Click" MinHeight="38" Padding="16,7" />
+                  <Button Classes="primary" Click="EditorConvertConfirm_Click" MinHeight="38" Padding="18,7">
+                    <TextBlock Text="{Binding Loc.GraphEditorConvertConfirm}" Foreground="#20141d" FontWeight="Bold" FontSize="12" />
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Border>
         </Grid>
       </Border>
     </Grid>

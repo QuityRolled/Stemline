@@ -45,6 +45,7 @@ public sealed class PresetItemViewModel
     public string Name => Preset.Name;
     public bool IsMvsep => Preset.IsMvsepPreset;
     public bool IsGraph => Preset.IsGraphPreset;
+    public bool CanEdit => !Preset.IsMvsepPreset;
     public string Detail => Preset.IsGraphPreset
         ? L.F("PresetGraphDetail", Preset.Graph!.AlgorithmNodes.Count(), Preset.Graph.OutputNodes.Count())
         : Preset.IsMvsepPreset
@@ -143,6 +144,17 @@ public sealed partial class MainViewModel
     private AlgorithmModel? _selectedModel;
     private FormatChoice? _selectedStepFormat;
     private SlotChoice? _selectedSlotChoice;
+    private bool _isGraphEditorOpen;
+    private string? _editorPresetId;
+    private bool _editorFromLinear;
+
+    public GraphEditorViewModel Editor { get; } = new();
+
+    public bool IsGraphEditorOpen
+    {
+        get => _isGraphEditorOpen;
+        private set => SetProperty(ref _isGraphEditorOpen, value);
+    }
 
     // ------------------------------------------------------------------
     // Başlangıç
@@ -536,6 +548,7 @@ public sealed partial class MainViewModel
         }
         RefreshSlots();
         UpdatePipelineNodes();
+        if (Editor.Nodes.Count > 0) Editor.RefreshLocalization();
     }
 
     // ------------------------------------------------------------------
@@ -849,6 +862,178 @@ public sealed partial class MainViewModel
         {
             AppendLog(L.F("SlotRunNeedsSongs", slotIndex + 1, preset.Name));
             ShowInfo(L.F("SlotRunNeedsSongs", slotIndex + 1, preset.Name), InfoKind.Info);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Görsel grafik editörü (v1.4.0)
+    // ------------------------------------------------------------------
+
+    /// <summary>Preset listesindeki Edit düğmesi: grafik presetini veya lineer presetin grafına dönüştürülmüş halini editörde açar.</summary>
+    public void EditPreset(PresetItemViewModel? item)
+    {
+        if (IsRunning || item == null || item.IsMvsep) return;
+        var models = _allModels.Count > 0 ? _allModels : ModelCatalog.CachedOrBuiltIn();
+        PresetGraph graph;
+        var fromLinear = false;
+        try
+        {
+            if (item.Preset.Graph != null) graph = item.Preset.Graph.Clone();
+            else
+            {
+                graph = PresetGraph.FromSteps(item.Preset.Steps, models);
+                fromLinear = true;
+            }
+            graph.AssignMissingPositions();
+        }
+        catch (PresetFormatException ex)
+        {
+            PresetError = ex.Message;
+            AppendLog("⚠ " + ex.Message);
+            ShowInfo(ex.Message, InfoKind.Error);
+            return;
+        }
+        Editor.Load(graph, models, item.Preset.Name, fromLinear);
+        _editorPresetId = item.Preset.Id;
+        _editorFromLinear = fromLinear;
+        PresetError = "";
+        IsSettingsOpen = false;
+        IsPathOpen = false;
+        IsPresetsOpen = false;
+        IsGraphEditorOpen = true;
+        IsOverlayOpen = true;
+        if (!_catalogLoaded) _ = LoadCatalogAsync(false);
+    }
+
+    public void EditorRequestClose()
+    {
+        if (!IsGraphEditorOpen) return;
+        if (Editor.IsDirty)
+        {
+            Editor.ShowCloseConfirm = true;
+            return;
+        }
+        CloseGraphEditor();
+    }
+
+    public void EditorCancelConfirm()
+    {
+        Editor.ShowCloseConfirm = false;
+        Editor.ShowConvertConfirm = false;
+    }
+
+    public void EditorDiscardAndClose()
+    {
+        Editor.ShowCloseConfirm = false;
+        CloseGraphEditor();
+    }
+
+    public void CloseGraphEditor()
+    {
+        Editor.ShowCloseConfirm = false;
+        Editor.ShowConvertConfirm = false;
+        IsGraphEditorOpen = false;
+        IsOverlayOpen = !IsRunning;
+        IsSettingsOpen = false;
+        IsPathOpen = false;
+        IsPresetsOpen = IsOverlayOpen;
+    }
+
+    /// <summary>Editördeki kaydet düğmesi. Geçersiz grafik kaydedilmez; lineer dönüşümde bir kez onay ister.</summary>
+    public bool SaveEditor()
+    {
+        var error = Editor.ValidateForSave();
+        if (error != null)
+        {
+            Editor.StatusMessage = error;
+            ShowInfo(L.T("GraphEditorInvalid"), InfoKind.Error);
+            return false;
+        }
+        if (_editorFromLinear)
+        {
+            Editor.ShowConvertConfirm = true;
+            return true;
+        }
+        return SaveEditorGraph();
+    }
+
+    public void EditorConfirmConvert()
+    {
+        Editor.ShowConvertConfirm = false;
+        if (SaveEditorGraph()) CloseGraphEditor();
+    }
+
+    public void EditorSaveAndClose()
+    {
+        Editor.ShowCloseConfirm = false;
+        if (!SaveEditor())
+        {
+            if (IsGraphEditorOpen) { /* hata editörde kalır */ }
+            return;
+        }
+        if (!_editorFromLinear) CloseGraphEditor();
+    }
+
+    private bool SaveEditorGraph()
+    {
+        var name = (Editor.PresetName ?? "").Trim();
+        if (name.Length == 0)
+        {
+            Editor.StatusMessage = L.T("PresetErrNeedName");
+            return false;
+        }
+        var graph = Editor.ToGraph();
+        try
+        {
+            Preset? saved;
+            var existing = _editorPresetId == null ? null : _library.Presets.FirstOrDefault(p => p.Id == _editorPresetId);
+            if (existing != null)
+            {
+                PresetStore.UpdateGraph(_library, existing.Id, name, graph);
+                saved = existing;
+            }
+            else
+            {
+                var unique = name;
+                if (_library.Presets.Any(p => string.Equals(p.Name, unique, StringComparison.OrdinalIgnoreCase)))
+                    unique = $"{name} ({_library.Presets.Count + 1})";
+                saved = PresetStore.AddGraph(_library, unique, graph);
+                _editorPresetId = saved.Id;
+            }
+            SavePresetLibraryQuietly();
+            _draftStepsBuffer.Clear();
+            _editorFromLinear = false;
+            RebuildPresetList(saved.Id);
+            AppendLog(L.F("PresetSaved", saved.Name));
+            ShowInfo(L.F("PresetSaved", saved.Name), InfoKind.Success);
+            Editor.ShowConvertConfirm = false;
+            return true;
+        }
+        catch (PresetFormatException ex)
+        {
+            Editor.StatusMessage = ex.Message;
+            PresetError = ex.Message;
+            AppendLog("⚠ " + ex.Message);
+            ShowInfo(ex.Message, InfoKind.Error);
+            return false;
+        }
+    }
+
+    public void ExportEditorJson(string path)
+    {
+        try
+        {
+            var name = string.IsNullOrWhiteSpace(Editor.PresetName) ? L.T("PresetImportedName") : Editor.PresetName.Trim();
+            File.WriteAllText(path, PresetGraphIO.Write(name, Editor.ToGraph()), new System.Text.UTF8Encoding(false));
+            AppendLog(L.F("PresetExportedMsg", path));
+            ShowInfo(L.F("PresetExportedMsg", path), InfoKind.Success);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PresetFormatException)
+        {
+            var msg = L.F("PresetExportFailed", ex.Message);
+            Editor.StatusMessage = msg;
+            AppendLog("⚠ " + msg);
+            ShowInfo(msg, InfoKind.Error);
         }
     }
 }

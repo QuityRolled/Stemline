@@ -7,7 +7,7 @@ MVSep API'siyle özel vokal ayrım zincirleri kuran bağımsız bir Windows 10/1
 ## İndirme
 
 1. [Releases](https://github.com/QuityRolled/Stemline/releases/latest) sayfasını açın.
-2. `Stemline.exe` dosyasını indirin (v1.3.0, tek dosya, .NET kurulumu gerekmez).
+2. `Stemline.exe` dosyasını indirin (v1.4.0, tek dosya, .NET kurulumu gerekmez).
 3. Exe'ye çift tıklayın.
 
 > Exe imzasız olduğu için Windows SmartScreen uyarı gösterebilir. **Daha fazla bilgi → Yine de çalıştır** seçin.
@@ -67,7 +67,24 @@ Kurulum ve kullanım dokümanı: [docs/SETUP.tr.md](docs/SETUP.tr.md).
 - Düğüm tipleri: `input` (kaynak, çıkış portu `out`), `algorithm` (`params.render_id` = MVSep `sep_type`, `params.options` nesne veya `[]`; seçenekler `model_type` gibi MVSep sunucu anahtarlarını kullanır ve API için `add_opt1…` alanına eşlenir), `ensemble` (`inputs`, boşlukla ayrılmış `weights`, `mode: avg_wave`; girişler `in1…inN`, çıkış `out`), `output` (`label`; giriş `in`).
 - Paralel dallar bağımlılık sırasıyla çalışır; `ensemble` düğümü girişleri örnek örnek ağırlıklı ortalama (`avg_wave`) ile 16-bit WAV'a birleştirir. Ensemble girişleri aynı örnekleme hızı, kanal sayısı ve uzunlukta WAV (16/24/32-bit PCM veya 32-bit float) olmalıdır; FLAC girişler ensemble için desteklenmez.
 - Her `output` düğümü şarkı klasörüne `label` adıyla yazılır (örneğin `vocals.wav`, `instrumental.wav`); uzantı kaynak dosyadan gelir (`.wav` veya `.flac`).
-- Preset listesinde grafik preseti düğüm sayılarını gösterir. Düzenleyicide grafik preseti için salt okunur bir özet görünür: yeniden adlandırma, kopyalama, silme, sıralama, slota atama, çalıştırma ve dışa aktarma yapılabilir; yeni grafik yapısı MVSep editöründe kurulur veya JSON dosyasında düzenlenir.
+- Preset listesinde her grafik presetinin ve her lineer presetinin bir **Düzenle** düğmesi vardır. Bu düğme görsel grafik editörünü açar (aşağıya bakın). MVSep `preset_id` presetleri salt okunur kalır, çünkü tanımları MVSep'te saklanır.
+
+### Görsel grafik editörü
+
+Bir preset için **Düzenle** düğmesine tıklayın; düğüm editörü açılır. Editör MVSep grafik v1 JSON'unun aynısını okur ve yazar; **JSON dışa aktar** dosyası MVSep editöründe ve Stemline'da yeniden açılabilir.
+
+- **Tuval:** koyu noktalı ızgara. Fare tekerleğiyle yakınlaştırın. Boş tuvali sürükleyerek kaydırın. Düğümü başlığından tutup sürükleyin. Boş tuvalde Shift+sürükleme kutu seçimi yapar; Ctrl+tıklama düğümü seçime ekler veya çıkarır. Seçili düğümler birlikte taşınır.
+- **Düğüm ekleme:** araç çubuğu düğmelerini kullanın, boş tuvale sağ tıklayın veya boş tuvale çift tıklayın. Yeni düğüm imlecin bulunduğu yere gelir.
+- **Bağlama:** bir yuvadan karşı yuvaya sürükleyin. Çıkışlar sağda (Vocals sarı, Instrumental/Instrum yeşil, Other turuncu vb.), girişler soldadır. Bağlantı çizgisine tıklayıp Delete'e basın veya çift tıklayın: silinir. Delete seçili düğümleri de siler (Input düğümü korunur).
+- **Geri/ileri/kopyala/yapıştır:** Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+V. Kaydedilmemiş değişiklikle kapatınca **Kaydet / Kaydetme / İptal** sorulur.
+- **Input düğümü:** `Yüklenen dosya` gösterir ve tek çıkışı vardır. Her grafikte bir Input düğümü bulunur.
+- **Algorithm düğümü:** model açılır listesi (canlı MVSep listesi, 141 modele kadar) ve her model seçeneği için bir açılır liste (`Vocal model type`, `Overlap` vb.). Çıkış portları modelin çıktılarına göre gelir.
+- **Ensemble düğümü:** −/+ ile **Girişler** sayısı (en az 2), her giriş için bir ağırlık (%) alanı, toplam, ağırlık geçersizse kırmızı uyarı, **Mod** (`Ortalama (dalga biçimi)` = `avg_wave`) ve tek çıkış.
+- **Output düğümü:** **Etiket** (`vocals`, `instrumental`, …) ve **Yeniden kodlama** (`Yeniden kodlama yok (WAV/16-bit)` = `output_format: 1`, `FLAC (16-bit)` = `2`). Boş/çift etiket ve geçersiz ağırlık düğümün üstünde kırmızı şerit gösterir. Hatalı grafik kaydedilemez veya çalıştırılamaz.
+- **Konumlar:** düğüm konumları `pos` alanına yazılır. İçe aktarılan düğümde `pos` yoksa editör otomatik yerleştirir.
+- **Lineer presetler:** **Düzenle** lineer preseti eşdeğer grafiğe çevirip gösterir. Kaydetmek bir kez dönüşüm onayı ister; sonrasında preset grafik preseti olarak saklanır. MVSep `preset_id` / `?load=` içe aktarma aynen çalışmaya devam eder.
+
+![Grafik editörü](artifacts/ui-graph-editor.png)
 
 ### MVSep preset uyumluluğu
 
@@ -110,6 +127,7 @@ Varsayılan arayüz dili İngilizcedir. **Ayarlar → Dil** bölümünden **Engl
 | Ana pencere | Preset yöneticisi | Ayarlar |
 |---|---|---|
 | ![Ana](artifacts/ui-main.png) | ![Presetler](artifacts/ui-presets.png) | ![Ayarlar](artifacts/ui-settings.png) |
+| ![Grafik editörü](artifacts/ui-graph-editor.png) | | |
 
 Tüm ekran görüntüleri başsız UI testinin yakaladığı 1920×1080 doğal PNG'lerdir (upscale yok).
 

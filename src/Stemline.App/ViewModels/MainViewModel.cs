@@ -773,6 +773,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasTestResults));
         IsPathOpen = false;
         IsPresetsOpen = false;
+        IsGraphEditorOpen = false;
         IsSettingsOpen = true;
         IsOverlayOpen = true;
         if (runTest) _ = TestConnectionsAsync();
@@ -795,6 +796,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void CloseOverlay()
     {
+        if (IsGraphEditorOpen)
+        {
+            EditorRequestClose();
+            return;
+        }
         _testCts?.Cancel();
         IsOverlayOpen = false;
         IsSettingsOpen = false;

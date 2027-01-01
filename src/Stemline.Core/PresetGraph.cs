@@ -75,6 +75,8 @@ public sealed class PresetGraphEdge
 }
 
 /// <summary>MVSep web preset grafiği: input → algorithm/ensemble dalları → output.</summary>
+public sealed record GraphIssue(string NodeId, string Message, bool IsGlobal = false);
+
 public sealed class PresetGraph
 {
     public const int SupportedVersion = 1;
@@ -170,6 +172,8 @@ public sealed class PresetGraph
                     var mode = string.IsNullOrWhiteSpace(node.Mode) ? EnsembleModeAverage : node.Mode.Trim();
                     if (!string.Equals(mode, EnsembleModeAverage, StringComparison.OrdinalIgnoreCase))
                         throw new PresetFormatException(L.F("PresetErrGraphEnsembleMode", node.Id, node.Mode));
+                    if (node.Inputs < 2)
+                        throw new PresetFormatException(L.F("PresetErrGraphEnsembleTooFew", node.Id));
                     break;
                 case GraphNodeType.Output:
                     if (string.IsNullOrWhiteSpace(node.Label))
@@ -250,6 +254,269 @@ public sealed class PresetGraph
             throw new PresetFormatException(L.T("PresetErrGraphCycle"));
     }
 
+    // ------------------------------------------------------------------
+    // Grafik editörü yardımcıları
+    // ------------------------------------------------------------------
+
+    public static IReadOnlyList<string> InputPortsFor(PresetGraphNode node)
+    {
+        if (node.Type == GraphNodeType.Input) return [];
+        if (node.Type == GraphNodeType.Ensemble)
+            return Enumerable.Range(1, Math.Max(0, node.Inputs)).Select(i => $"in{i}").ToList();
+        return ["in"];
+    }
+
+    public static IReadOnlyList<string> OutputPortsFor(PresetGraphNode node, IReadOnlyList<AlgorithmModel>? models = null)
+    {
+        switch (node.Type)
+        {
+            case GraphNodeType.Input:
+            case GraphNodeType.Ensemble:
+                return ["out"];
+            case GraphNodeType.Algorithm:
+                var model = models?.FirstOrDefault(m => m.RenderId == node.RenderId);
+                if (model != null && model.OutputPorts.Count > 0)
+                {
+                    var ports = model.OutputPorts.Keys.ToList();
+                    // MVSep grafikleri instrumental portunu "instrum" adıyla kullanır; model çıktısı "instrumental" ise eşleştir.
+                    if (ports.Any(p => string.Equals(p, "instrumental", StringComparison.OrdinalIgnoreCase)) &&
+                        !ports.Any(p => string.Equals(p, "instrum", StringComparison.OrdinalIgnoreCase)))
+                        ports.Add("instrum");
+                    if (ports.Any(p => string.Equals(p, "instrum", StringComparison.OrdinalIgnoreCase)) &&
+                        !ports.Any(p => string.Equals(p, "instrumental", StringComparison.OrdinalIgnoreCase)))
+                        ports.Add("instrumental");
+                    return ports;
+                }
+                return ["vocals", "instrum", "other"];
+            default:
+                return [];
+        }
+    }
+
+    /// <summary>pos alanı olmayan düğümleri türüne göre otomatik yerleştirir.</summary>
+    public void AssignMissingPositions()
+    {
+        var algo = 0; var ens = 0; var outp = 0; var inp = 0;
+        foreach (var node in Nodes)
+        {
+            if (node.Pos is { Count: >= 2 }) continue;
+            node.Pos = node.Type switch
+            {
+                GraphNodeType.Input => [40, 300 + 250 * inp++],
+                GraphNodeType.Algorithm => [340, 60 + 250 * algo++],
+                GraphNodeType.Ensemble => [700, 60 + 250 * ens++],
+                GraphNodeType.Output => [1060, 100 + 250 * outp++],
+                _ => [340, 60 + 250 * algo++],
+            };
+        }
+    }
+
+    public string NextNodeId()
+    {
+        var used = new HashSet<string>(Nodes.Select(n => n.Id), StringComparer.Ordinal);
+        for (var i = 1; i < 100000; i++)
+        {
+            var id = $"n{i}";
+            if (!used.Contains(id)) return id;
+        }
+        return "n" + Guid.NewGuid().ToString("N")[..8];
+    }
+
+    /// <summary>Editör için yeni düğüm ekler (varsayılan parametrelerle).</summary>
+    public PresetGraphNode AddNode(string type, double x, double y, IReadOnlyList<AlgorithmModel>? models = null)
+    {
+        var node = new PresetGraphNode { Id = NextNodeId(), Type = type, Pos = [x, y] };
+        switch (type)
+        {
+            case GraphNodeType.Algorithm:
+                var model = models?.FirstOrDefault(m => m.IsActive) ?? models?.FirstOrDefault();
+                node.RenderId = model?.RenderId ?? 20;
+                node.ModelName = model?.Name ?? "";
+                if (model != null)
+                    foreach (var field in model.Fields)
+                        node.Options[field.ServerKeyOrName] = field.DefaultKey;
+                node.OutputFormat = Chain.OutputFormatWav16;
+                break;
+            case GraphNodeType.Ensemble:
+                node.Inputs = 2;
+                node.Weights = "1 1";
+                node.Mode = EnsembleModeAverage;
+                break;
+            case GraphNodeType.Output:
+                var labels = new HashSet<string>(OutputNodes.Select(o => o.Label.Trim()), StringComparer.OrdinalIgnoreCase);
+                node.Label = labels.Contains("vocals") ? (labels.Contains("instrumental") ? $"out{OutputNodes.Count() + 1}" : "instrumental") : "vocals";
+                node.OutputFormat = Chain.OutputFormatWav16;
+                break;
+            case GraphNodeType.Input:
+                break;
+            default:
+                throw new PresetFormatException(L.F("PresetErrGraphNodeType", node.Id, type));
+        }
+        Nodes.Add(node);
+        return node;
+    }
+
+    /// <summary>Verilen düğümleri ve onlara bağlı kenarları siler; Input düğümü korunur.</summary>
+    public int DeleteNodes(IEnumerable<string> ids)
+    {
+        var set = new HashSet<string>(ids, StringComparer.Ordinal);
+        var removed = 0;
+        foreach (var node in Nodes.Where(n => set.Contains(n.Id) && n.Type != GraphNodeType.Input).ToList())
+        {
+            Nodes.Remove(node);
+            Edges.RemoveAll(e => e.FromNode == node.Id || e.ToNode == node.Id);
+            removed++;
+        }
+        return removed;
+    }
+
+    /// <summary>İki port arasında bağlantı kurar; port/çift bağlantı hatalarını döndürür.</summary>
+    public bool TryConnect(string fromNodeId, string fromPort, string toNodeId, string toPort, IReadOnlyList<AlgorithmModel>? models, out string? error)
+    {
+        error = null;
+        var from = Node(fromNodeId);
+        var to = Node(toNodeId);
+        if (from == null || to == null) { error = L.T("PresetErrInvalid"); return false; }
+        if (from.Id == to.Id) { error = L.T("GraphIssueSelfEdge"); return false; }
+        if (!OutputPortsFor(from, models).Any(p => string.Equals(p, fromPort, StringComparison.OrdinalIgnoreCase)))
+        { error = L.F("GraphIssueInvalidPort", from.Id, fromPort); return false; }
+        if (!InputPortsFor(to).Any(p => string.Equals(p, toPort, StringComparison.OrdinalIgnoreCase)))
+        { error = L.F("GraphIssueInvalidPort", to.Id, toPort); return false; }
+        if (Edges.Any(e => e.FromNode == from.Id && string.Equals(e.FromPort, fromPort, StringComparison.OrdinalIgnoreCase) &&
+                           e.ToNode == to.Id && string.Equals(e.ToPort, toPort, StringComparison.OrdinalIgnoreCase)))
+        { error = L.T("GraphIssueDuplicateEdge"); return false; }
+        if (Edges.Any(e => e.FromNode == from.Id && string.Equals(e.FromPort, fromPort, StringComparison.OrdinalIgnoreCase) && e.ToNode == to.Id))
+        { error = L.T("GraphIssueFanOut"); return false; }
+        if (Edges.Any(e => e.ToNode == to.Id && string.Equals(e.ToPort, toPort, StringComparison.OrdinalIgnoreCase)))
+        { error = L.F("GraphIssuePortOccupied", toPort); return false; }
+        Edges.Add(new PresetGraphEdge { FromNode = from.Id, FromPort = fromPort, ToNode = to.Id, ToPort = toPort });
+        return true;
+    }
+
+    /// <summary>Editör doğrulaması: tüm hataları düğüm bazında döndürür (çalışma/aktarma engellenir).</summary>
+    public List<GraphIssue> GetIssues(IReadOnlyList<AlgorithmModel>? models = null)
+    {
+        var issues = new List<GraphIssue>();
+        void Add(string? nodeId, string message, bool global = false) => issues.Add(new GraphIssue(nodeId ?? "", message, global));
+
+        if (Nodes == null || Nodes.Count == 0)
+        {
+            Add(null, L.T("PresetErrInvalid"), true);
+            return issues;
+        }
+        var byId = new Dictionary<string, PresetGraphNode>(StringComparer.Ordinal);
+        var seenIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var node in Nodes)
+        {
+            if (string.IsNullOrWhiteSpace(node.Id)) { Add(null, L.T("PresetErrGraphNodeId"), true); continue; }
+            if (!seenIds.Add(node.Id)) { Add(node.Id, L.F("PresetErrGraphDuplicateNode", node.Id)); continue; }
+            byId[node.Id] = node;
+            if (!GraphNodeType.IsKnown(node.Type)) { Add(node.Id, L.F("PresetErrGraphNodeType", node.Id, node.Type ?? "")); continue; }
+            switch (node.Type)
+            {
+                case GraphNodeType.Algorithm:
+                    if (node.RenderId <= 0) Add(node.Id, L.T("GraphIssueModel"));
+                    break;
+                case GraphNodeType.Ensemble:
+                    if (node.Inputs < 2 || node.Inputs > 16) Add(node.Id, L.T("GraphIssueEnsembleInputs"));
+                    var weights = ParseWeights(node.Weights);
+                    if (weights.Count != Math.Max(0, node.Inputs))
+                        Add(node.Id, L.F("GraphIssueEnsembleWeights", node.Inputs, weights.Count));
+                    else if (weights.Any(w => double.IsNaN(w) || double.IsInfinity(w) || w < 0))
+                        Add(node.Id, L.T("GraphIssueEnsembleWeightsBad"));
+                    else if (weights.Count > 0 && weights.Sum() <= 0)
+                        Add(node.Id, L.T("GraphIssueEnsembleWeightSum"));
+                    var mode = string.IsNullOrWhiteSpace(node.Mode) ? EnsembleModeAverage : node.Mode.Trim();
+                    if (!string.Equals(mode, EnsembleModeAverage, StringComparison.OrdinalIgnoreCase))
+                        Add(node.Id, L.F("GraphIssueEnsembleMode", node.Mode));
+                    break;
+                case GraphNodeType.Output:
+                    if (string.IsNullOrWhiteSpace(node.Label)) Add(node.Id, L.T("GraphIssueLabelEmpty"));
+                    else if (!IsSafeLabel(node.Label)) Add(node.Id, L.F("GraphIssueLabelBad", node.Label));
+                    break;
+            }
+        }
+
+        var inputNodes = Nodes.Where(n => n.Type == GraphNodeType.Input).ToList();
+        if (inputNodes.Count == 0) Add(null, L.T("GraphIssueMissingInput"), true);
+        else if (inputNodes.Count > 1) Add(null, L.T("GraphIssueMultipleInputs"), true);
+        if (!Nodes.Any(n => n.Type == GraphNodeType.Output)) Add(null, L.T("GraphIssueMissingOutput"), true);
+
+        var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var dupLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var output in OutputNodes)
+        {
+            var label = (output.Label ?? "").Trim();
+            if (label.Length == 0) continue;
+            if (!labels.Add(label)) dupLabels.Add(label);
+        }
+        foreach (var output in OutputNodes.Where(o => dupLabels.Contains((o.Label ?? "").Trim())))
+            Add(output.Id, L.F("GraphIssueLabelDuplicate", output.Label));
+
+        var incoming = new Dictionary<string, Dictionary<string, PresetGraphEdge>>(StringComparer.Ordinal);
+        foreach (var node in Nodes) incoming[node.Id] = new Dictionary<string, PresetGraphEdge>(StringComparer.Ordinal);
+        var index = 0;
+        var seenEdges = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var edge in Edges ?? [])
+        {
+            index++;
+            if (edge == null || string.IsNullOrWhiteSpace(edge.FromPort) || string.IsNullOrWhiteSpace(edge.ToPort))
+            { Add(null, L.F("PresetErrGraphEdge", index), true); continue; }
+            if (!byId.TryGetValue(edge.FromNode, out var from) || !byId.TryGetValue(edge.ToNode, out var to))
+            {
+                Add(byId.ContainsKey(edge.FromNode) ? edge.ToNode : edge.FromNode, L.F("PresetErrGraphEdgeNode", index, byId.ContainsKey(edge.FromNode) ? edge.ToNode : edge.FromNode));
+                continue;
+            }
+            if (from.Id == to.Id) { Add(from.Id, L.T("GraphIssueSelfEdge")); continue; }
+            var fromOk = OutputPortsFor(from, models).Any(p => string.Equals(p, edge.FromPort, StringComparison.OrdinalIgnoreCase));
+            var toOk = InputPortsFor(to).Any(p => string.Equals(p, edge.ToPort, StringComparison.OrdinalIgnoreCase));
+            if (!fromOk) Add(from.Id, L.F("GraphIssueInvalidPort", from.Id, edge.FromPort));
+            if (!toOk) Add(to.Id, L.F("GraphIssueInvalidPort", to.Id, edge.ToPort));
+            if (!fromOk || !toOk) continue;
+            var key = $"{edge.FromNode}|{edge.FromPort}|{edge.ToNode}|{edge.ToPort}";
+            if (!seenEdges.Add(key)) { Add(to.Id, L.T("GraphIssueDuplicateEdge")); continue; }
+            if (Edges.Any(e => e != edge && e.FromNode == edge.FromNode && string.Equals(e.FromPort, edge.FromPort, StringComparison.OrdinalIgnoreCase) && e.ToNode == edge.ToNode))
+            { Add(to.Id, L.T("GraphIssueFanOut")); continue; }
+            if (!incoming[to.Id].TryAdd(edge.ToPort, edge))
+                Add(to.Id, L.F("PresetErrGraphPortDuplicate", index, to.Id, edge.ToPort));
+        }
+
+        foreach (var node in Nodes.Where(n => n.Type != GraphNodeType.Input))
+        {
+            var required = node.Type == GraphNodeType.Ensemble
+                ? Enumerable.Range(1, Math.Max(0, node.Inputs)).Select(i => $"in{i}").ToList()
+                : new List<string> { "in" };
+            foreach (var port in required)
+                if (!incoming[node.Id].ContainsKey(port))
+                    Add(node.Id, L.F("GraphIssueMissingPort", port));
+        }
+
+        // Döngüdeki düğümler: Kahn sonrası kalanlar.
+        var nonInput = Nodes.Where(n => n.Type != GraphNodeType.Input && byId.ContainsKey(n.Id)).ToList();
+        var ids = new HashSet<string>(nonInput.Select(n => n.Id), StringComparer.Ordinal);
+        var indegree = nonInput.ToDictionary(n => n.Id, _ => 0, StringComparer.Ordinal);
+        var outgoing = nonInput.ToDictionary(n => n.Id, _ => new List<string>(), StringComparer.Ordinal);
+        foreach (var edge in Edges ?? [])
+        {
+            if (!ids.Contains(edge.FromNode) || !ids.Contains(edge.ToNode)) continue;
+            outgoing[edge.FromNode].Add(edge.ToNode);
+            indegree[edge.ToNode]++;
+        }
+        var queue = new Queue<string>(nonInput.Where(n => indegree[n.Id] == 0).Select(n => n.Id));
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        while (queue.Count > 0)
+        {
+            var id = queue.Dequeue();
+            if (!visited.Add(id)) continue;
+            foreach (var next in outgoing[id])
+                if (--indegree[next] == 0) queue.Enqueue(next);
+        }
+        foreach (var node in nonInput.Where(n => !visited.Contains(n.Id)))
+            Add(node.Id, L.T("GraphIssueCycle"));
+
+        return issues;
+    }
+
     public static List<double> ParseWeights(string? weights)
     {
         var result = new List<double>();
@@ -298,7 +565,7 @@ public sealed class PresetGraph
             {
                 Id = $"n{i + 1}",
                 Type = GraphNodeType.Algorithm,
-                Pos = [320, 80 + 220 * i],
+                Pos = [340, 60 + 250 * i],
                 RenderId = step.ModelId,
                 ModelName = step.ModelName,
                 OutputFormat = PresetStep.NormalizeFormat(step.OutputFormat),
@@ -312,8 +579,8 @@ public sealed class PresetGraph
             previous = node.Id;
         }
 
-        var vocals = new PresetGraphNode { Id = $"n{steps.Count + 1}", Type = GraphNodeType.Output, Pos = [960, 180], Label = "Vocal" };
-        var instrumental = new PresetGraphNode { Id = $"n{steps.Count + 2}", Type = GraphNodeType.Output, Pos = [960, 440], Label = "Instrumental" };
+        var vocals = new PresetGraphNode { Id = $"n{steps.Count + 1}", Type = GraphNodeType.Output, Pos = [1060, 100], Label = "Vocal" };
+        var instrumental = new PresetGraphNode { Id = $"n{steps.Count + 2}", Type = GraphNodeType.Output, Pos = [1060, 420], Label = "Instrumental" };
         graph.Nodes.Add(vocals);
         graph.Nodes.Add(instrumental);
         graph.Edges.Add(new PresetGraphEdge { FromNode = previous, FromPort = "vocals", ToNode = vocals.Id, ToPort = "in" });
@@ -388,6 +655,8 @@ public static class PresetGraphIO
             }
         }
 
+        // Görsel konum eksikse otomatik yerleştir.
+        graph.AssignMissingPositions();
         graph.Validate();
 
         var name = (GetString(root, "name") ?? "").Trim();
@@ -427,6 +696,7 @@ public static class PresetGraphIO
 
             case GraphNodeType.Output:
                 node.Label = (GetString(p, "label") ?? "").Trim();
+                node.OutputFormat = PresetStep.NormalizeFormat(GetInt(p, "output_format") ?? Chain.OutputFormatWav16);
                 break;
         }
     }
@@ -550,6 +820,8 @@ public static class PresetGraphIO
                         break;
                     case GraphNodeType.Output:
                         writer.WriteString("label", node.Label);
+                        if (PresetStep.NormalizeFormat(node.OutputFormat) == 2)
+                            writer.WriteNumber("output_format", 2);
                         break;
                 }
                 writer.WriteEndObject();

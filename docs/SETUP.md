@@ -114,7 +114,17 @@ Step 1 receives the input song. Each later step receives the main output of the 
 - Parallel branches run in dependency order. An `ensemble` node mixes its inputs sample by sample as a weighted average (`avg_wave`) into a 16-bit WAV on your computer. Inputs must be WAV (16/24/32-bit PCM or 32-bit float) with the same sample rate, channels and length; FLAC inputs are not supported for ensemble.
 - Every `output` node is saved in the song folder under its `label` (for example `vocals.wav`, `instrumental.wav`); the extension follows the source file.
 - Intermediate algorithm files stay in `temps\NN - <model>.<ext>` (extra ports add ` (instrumental)` / ` (other)`); ensemble results are saved as `temps\NN - ensemble - <output label>.wav`.
-- Selecting a graph preset in the editor shows a read-only summary and its node counts. You can rename, copy, delete, reorder, assign to a slot, run and export it. To change the graph topology, edit the preset in MVSep's editor or in the JSON file and import it again.
+- Use **Edit** on a graph preset (or on a linear preset) to open the visual graph editor. The editor reads and writes MVSep graph v1 JSON.
+
+### Visual graph editor
+
+- **Add a node:** use **Add algorithm**, **Add ensemble**, **Add output**, or right-click / double-click empty canvas. The node appears at the pointer.
+- **Move and select:** drag a node by its title. Drag empty canvas to pan; mouse wheel zooms. Shift+drag on empty canvas draws a selection box; Ctrl+click toggles selection; selected nodes move together.
+- **Connect:** drag from an output socket (right, coloured by stem) to an input socket (left). Click an edge to select it; Delete or double-click removes it. Delete also removes selected nodes (Input is kept).
+- **A node's red strip** explains an error on that node: a cycle, a missing port, a duplicate connection, the same output connected twice to one node, an empty or duplicate output label, an invalid ensemble weight, or an ensemble with fewer than 2 inputs. A graph with errors cannot be saved or run.
+- **Algorithm node:** choose a model from the live catalogue and set each model option with its dropdown. **Ensemble node:** change **Inputs** with −/+ (minimum 2), enter a weight (%) for each input and pick the mode (`Average (waveform)` = `avg_wave`). **Output node:** set the **Label** and **Re-encode** (`No re-encode (WAV/16-bit)` = `output_format: 1`, `FLAC (16-bit)` = `2`).
+- **Undo/redo/copy/paste:** Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+V. Closing with unsaved changes asks **Save / Don't save / Cancel**.
+- **Export JSON** writes the graph in MVSep format, including node `pos` values. Imported nodes without `pos` are placed automatically. A linear preset opens as an equivalent graph; saving it asks once to confirm converting it to a graph preset. MVSep `preset_id` / `?load=` presets stay read-only.
 
 ### Import errors
 

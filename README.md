@@ -7,7 +7,7 @@ A standalone Windows 10/11 desktop app that builds custom vocal-separation chain
 ## Download
 
 1. Open the [Releases](https://github.com/QuityRolled/Stemline/releases/latest) page.
-2. Download `Stemline.exe` (v1.3.0, single file, no .NET install needed).
+2. Download `Stemline.exe` (v1.4.0, single file, no .NET install needed).
 3. Double-click the exe.
 
 > The exe is unsigned, so Windows SmartScreen may show a warning. Choose **More info → Run anyway**.
@@ -67,7 +67,24 @@ See [docs/SETUP.md](docs/SETUP.md) for the full installation and usage guide.
 - Node types: `input` (source, output port `out`), `algorithm` (`params.render_id` = MVSep `sep_type`, `params.options` object or `[]`; options use MVSep server keys such as `model_type`, mapped to `add_opt1…` for the API), `ensemble` (`inputs`, space-separated `weights`, `mode: avg_wave`; inputs `in1…inN`, output `out`), `output` (`label`; input `in`).
 - Parallel branches run in dependency order; an `ensemble` node mixes its inputs sample by sample as a weighted average (`avg_wave`) into a 16-bit WAV. Ensemble inputs must be WAV (16/24/32-bit PCM or 32-bit float) with the same sample rate, channels and length; FLAC inputs are not supported for ensemble.
 - Every `output` node is saved in the song folder under its `label` (for example `vocals.wav`, `instrumental.wav`); the extension follows the source file (`.wav` or `.flac`).
-- In the preset list a graph preset shows its node counts. The editor shows a read-only summary for graph presets: you can rename, copy, delete, reorder, assign to a slot, run and export them, but new graph topology is authored in MVSep's editor or edited in the JSON file.
+- In the preset list every graph preset and every linear preset has an **Edit** button. It opens the visual graph editor (see below). MVSep `preset_id` presets stay read-only because their definition is stored on MVSep.
+
+### Visual graph editor
+
+Click **Edit** on a preset to open the node editor. It reads and writes the same MVSep graph v1 JSON, so **Export JSON** writes a file that opens in MVSep's editor and in Stemline again.
+
+- **Canvas:** dark dotted grid. Mouse wheel zooms. Drag empty canvas to pan. Click and drag a node title to move it. Shift+drag on empty canvas draws a selection box; Ctrl+click adds or removes a node. The selected nodes move together.
+- **Add nodes:** use the toolbar buttons, right-click empty canvas, or double-click empty canvas. The new node appears at the pointer.
+- **Connect:** drag from a port circle to the opposite port. Outputs are on the right (Vocals yellow, Instrumental/Instrum green, Other orange, and so on), inputs are on the left. Click an edge to select it; press Delete or double-click it to remove it. Delete also removes selected nodes (the Input node is kept).
+- **Undo/redo/copy/paste:** Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+V. Closing with unsaved changes asks **Save / Don't save / Cancel**.
+- **Input node:** shows `Uploaded file` and one output. Every graph has one Input node.
+- **Algorithm node:** model dropdown (live MVSep catalogue, up to 141 models) and one dropdown per model option (`Vocal model type`, `Overlap`, etc.). Output ports follow the model's outputs.
+- **Ensemble node:** **Inputs** count with −/+ (minimum 2), one weight (%) field per input, the total, a red warning when weights are invalid, **Mode** (`Average (waveform)` = `avg_wave`), and one output.
+- **Output node:** **Label** (`vocals`, `instrumental`, …) and **Re-encode** (`No re-encode (WAV/16-bit)` = `output_format: 1`, `FLAC (16-bit)` = `2`). Empty or duplicate labels and invalid weights show a red strip on the node. A graph with errors cannot be saved or run.
+- **Positions:** node positions are written to `pos`. If an imported node has no `pos`, the editor places it automatically.
+- **Linear presets:** **Edit** converts a linear preset to an equivalent graph for display. Saving asks once to confirm the conversion; after that it is stored as a graph preset. MVSep `preset_id` / `?load=` imports keep working unchanged.
+
+![Graph editor](artifacts/ui-graph-editor.png)
 
 ### MVSep preset compatibility
 
@@ -110,6 +127,7 @@ The default UI language is English. Switch between **English** and **Türkçe** 
 | Main window | Preset manager | Settings |
 |---|---|---|
 | ![Main](artifacts/ui-main.png) | ![Presets](artifacts/ui-presets.png) | ![Settings](artifacts/ui-settings.png) |
+| ![Graph editor](artifacts/ui-graph-editor.png) | | |
 
 All screenshots are 1920×1080 native PNGs captured by the headless UI test (no upscaling).
 

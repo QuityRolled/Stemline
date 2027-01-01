@@ -105,6 +105,18 @@ Eski bir `MVSepZinciri` kurulumu varsa `%APPDATA%\MVSepZinciri\settings.json` il
 - **Sil** preseti kaldırır (son kalan preset silinemez).
 - **Yukarı taşı / Aşağı taşı** sırayı değiştirir.
 - **JSON dışa aktar** bir MVSep preset grafiği dosyası yazar (`{ "name": "...", "graph": { "version": 1, "nodes": {...}, "edges": [...] } }`). Paylaşabilir, MVSep web preset editörüne aktarabilir veya Stemline'a yeniden aktarabilirsiniz (round-trip).
+
+### Görsel grafik editörü
+
+Grafik presetini veya lineer preseti listeden **Düzenle** düğmesiyle açın. Editör MVSep grafik v1 JSON'unu okur ve yazar.
+
+- **Düğüm ekleme:** **Algorithm ekle**, **Ensemble ekle**, **Output ekle** düğmelerini kullanın veya boş tuvale sağ tıklayın / çift tıklayın. Düğüm imlecin olduğu yere gelir.
+- **Taşıma ve seçme:** düğümü başlığından sürükleyin. Boş tuvali sürükleyerek kaydırın; fare tekerleği yakınlaştırır. Boş tuvalde Shift+sürükleme kutu seçimi yapar; Ctrl+tıklama seçimi değiştirir; seçili düğümler birlikte taşınır.
+- **Bağlama:** sağdaki çıkış yuvasından (kök rengine göre renkli) soldaki giriş yuvasına sürükleyin. Bağlantıya tıklayıp Delete'e basın veya çift tıklayın: silinir. Delete seçili düğümleri de siler (Input korunur).
+- **Düğümdeki kırmızı şerit** o düğümdeki hatayı açıklar: döngü, eksik port, çift bağlantı, aynı çıkışın aynı düğüme iki kez bağlanması, boş/çift çıktı etiketi, geçersiz ensemble ağırlığı veya 2'den az ensemble girişi. Hatalı grafik kaydedilemez veya çalıştırılamaz.
+- **Algorithm düğümü:** canlı listeden model seçin, her model seçeneğini açılır listeden ayarlayın. **Ensemble düğümü:** −/+ ile **Girişler** sayısı (en az 2), her giriş için ağırlık (%) ve mod (`Ortalama (dalga biçimi)` = `avg_wave`). **Output düğümü:** **Etiket** ve **Yeniden kodlama** (`Yeniden kodlama yok (WAV/16-bit)` = `output_format: 1`, `FLAC (16-bit)` = `2`).
+- **Geri/ileri/kopyala/yapıştır:** Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+V. Kaydedilmemiş değişiklikle kapatınca **Kaydet / Kaydetme / İptal** sorulur.
+- **JSON dışa aktar** düğüm `pos` değerleriyle MVSep biçimini yazar. `pos` alanı olmayan içe aktarılmış düğümler otomatik yerleştirilir. Lineer preset eşdeğer grafik olarak açılır; kaydetmek bir kez grafik presetine dönüştürme onayı ister. MVSep `preset_id` / `?load=` presetleri salt okunur kalır.
 - **JSON / MVSep bağlantısı içe aktar** MVSep preset grafiği JSON'u (MVSep web preset editöründen dışa aktarılan dosya), eski Stemline `stemline-preset` adım JSON'u, MVSep preset bağlantısı (`https://mvsep.com/presets?load=ID`) veya `{"preset_id": ID}` kabul eder.
 - Presetler ve slot atamaları `%APPDATA%\Stemline\presets.json` içinde saklanır.
 

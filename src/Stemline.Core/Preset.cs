@@ -248,6 +248,17 @@ public sealed class PresetStore
         preset.Steps = steps.Select(s => s.Clone()).ToList();
     }
 
+    /// <summary>Grafik presetini (veya lineer presetini grafik presetine dönüştürüp) adıyla birlikte günceller.</summary>
+    public static void UpdateGraph(PresetLibrary lib, string id, string name, PresetGraph graph)
+    {
+        graph.Validate();
+        var preset = Find(lib, id);
+        preset.Name = ValidName(name);
+        preset.Graph = graph.Clone();
+        preset.Steps = [];
+        preset.MvsepPresetId = null;
+    }
+
     public static bool Rename(PresetLibrary lib, string id, string newName)
     {
         var preset = lib.Presets.FirstOrDefault(p => p.Id == id);

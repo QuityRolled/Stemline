@@ -517,6 +517,46 @@ public partial class MainWindow : Window
 
     private void SavePresetChanges_Click(object? sender, RoutedEventArgs e) => Vm?.SaveDraftChanges();
 
+    private void EditPreset_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm != null && sender is Control control && control.DataContext is PresetItemViewModel item)
+            Vm.EditPreset(item);
+    }
+
+    private void CloseEditor_Click(object? sender, RoutedEventArgs e) => Vm?.EditorRequestClose();
+
+    private void SaveEditorPreset_Click(object? sender, RoutedEventArgs e) => Vm?.SaveEditor();
+
+    private void EditorSaveClose_Click(object? sender, RoutedEventArgs e) => Vm?.EditorSaveAndClose();
+
+    private void EditorDiscard_Click(object? sender, RoutedEventArgs e) => Vm?.EditorDiscardAndClose();
+
+    private void EditorConfirmCancel_Click(object? sender, RoutedEventArgs e) => Vm?.EditorCancelConfirm();
+
+    private void EditorConvertConfirm_Click(object? sender, RoutedEventArgs e) => Vm?.EditorConfirmConvert();
+
+    private async void ExportEditorPreset_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm == null || !Vm.IsGraphEditorOpen) return;
+        try
+        {
+            var name = string.IsNullOrWhiteSpace(Vm.Editor.PresetName) ? "preset" : Vm.Editor.PresetName.Trim();
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = L.T("PresetExportTitle"),
+                SuggestedFileName = SafeFileName(name) + ".mvsep-preset.json",
+                DefaultExtension = "json",
+                FileTypeChoices = [new FilePickerFileType(L.T("PresetFileFilter")) { Patterns = ["*.json"] }],
+            });
+            var path = file?.TryGetLocalPath();
+            if (!string.IsNullOrWhiteSpace(path)) Vm.ExportEditorJson(path!);
+        }
+        catch (Exception ex)
+        {
+            Vm.AppendLog(L.F("PresetExportFailed", ex.Message));
+        }
+    }
+
     private async void ExportPreset_Click(object? sender, RoutedEventArgs e)
     {
         if (Vm?.SelectedPreset == null) return;
@@ -573,7 +613,55 @@ public partial class MainWindow : Window
 
     private void Window_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && Vm?.IsOverlayOpen == true)
+        if (Vm == null) return;
+        if (Vm.IsGraphEditorOpen)
+        {
+            var focusedIsText = FocusManager?.GetFocusedElement() is TextBox;
+            if (e.Key == Key.Escape)
+            {
+                if (Vm.Editor.ShowCloseConfirm || Vm.Editor.ShowConvertConfirm) Vm.EditorCancelConfirm();
+                else Vm.EditorRequestClose();
+                e.Handled = true;
+                return;
+            }
+            if (focusedIsText)
+            {
+                if (e.Key == Key.Escape) e.Handled = true;
+                return;
+            }
+            var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+            if (e.Key == Key.Delete)
+            {
+                Vm.Editor.DeleteSelection();
+                e.Handled = true;
+                return;
+            }
+            if (ctrl && e.Key == Key.Z)
+            {
+                Vm.Editor.Undo();
+                e.Handled = true;
+                return;
+            }
+            if (ctrl && e.Key == Key.Y)
+            {
+                Vm.Editor.Redo();
+                e.Handled = true;
+                return;
+            }
+            if (ctrl && e.Key == Key.C)
+            {
+                Vm.Editor.CopySelection();
+                e.Handled = true;
+                return;
+            }
+            if (ctrl && e.Key == Key.V)
+            {
+                Vm.Editor.Paste();
+                e.Handled = true;
+                return;
+            }
+        }
+        if (e.Key == Key.Escape && Vm.IsOverlayOpen == true)
         {
             Vm.CloseOverlay();
             e.Handled = true;
