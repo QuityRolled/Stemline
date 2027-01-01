@@ -48,6 +48,8 @@ public sealed class FakeMvsepApi : IMvsepApi
             JobId = jobId,
             Hash = hash,
             SepType = request.Step.SepType,
+            PresetId = request.PresetId,
+            OutputFormat = request.Step.OutputFormat,
             InputPath = request.InputPath,
             Plan = HangForSepTypes.Contains(request.Step.SepType) ? ["waiting", "processing"] : ["waiting", "processing", "done"],
         };
@@ -85,8 +87,9 @@ public sealed class FakeMvsepApi : IMvsepApi
 
         if (status == "done")
         {
-            foreach (var type in TypesFor(job.SepType))
-                result.Files.Add(new SeparationFile(type, $"https://files.test/{hash}/{Uri.EscapeDataString(type)}.wav", $"{hash}_{type.Replace(' ', '_')}.wav", "1 KB"));
+            var ext = job.OutputFormat == 2 ? ".flac" : ".wav";
+            foreach (var type in TypesFor(job.SepType, job.PresetId))
+                result.Files.Add(new SeparationFile(type, $"https://files.test/{hash}/{Uri.EscapeDataString(type)}{ext}", $"{hash}_{type.Replace(' ', '_')}{ext}", "1 KB"));
         }
 
         return Task.FromResult(result);
@@ -108,16 +111,18 @@ public sealed class FakeMvsepApi : IMvsepApi
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
         var type = Uri.UnescapeDataString(new Uri(file.Url).Segments[^1]);
-        type = type.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) ? type[..^4] : type;
+        var isFlac = type.EndsWith(".flac", StringComparison.OrdinalIgnoreCase);
+        type = type.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) ? type[..^4] : isFlac ? type[..^5] : type;
         var sepType = SepTypeFromHash(file.Url);
         byte[] bytes;
         if (CorruptDownloadOnceForSepTypes.Remove(sepType))
         {
-            bytes = Encoding.ASCII.GetBytes("this-is-not-a-wav-file");
+            bytes = Encoding.ASCII.GetBytes("this-is-not-a-valid-audio-file");
         }
         else
         {
-            bytes = MakeWav(Marker(sepType, type));
+            var marker = Marker(sepType, type);
+            bytes = isFlac ? MakeFlac(marker) : MakeWav(marker);
         }
 
         onProgress?.Invoke(0, bytes.Length);
@@ -161,6 +166,20 @@ public sealed class FakeMvsepApi : IMvsepApi
         return bytes;
     }
 
+    public static byte[] MakeFlac(string marker)
+    {
+        var payload = Encoding.ASCII.GetBytes(marker);
+        var bytes = new byte[42 + payload.Length];
+        Encoding.ASCII.GetBytes("fLaC").CopyTo(bytes, 0);
+        bytes[4] = 0;
+        bytes[7] = 22;
+        Encoding.ASCII.GetBytes("STREAMINFO-PLACEHOLDER").CopyTo(bytes, 8);
+        Encoding.ASCII.GetBytes("DATA").CopyTo(bytes, 26);
+        BitConverter.GetBytes(payload.Length).CopyTo(bytes, 30);
+        payload.CopyTo(bytes, 42);
+        return bytes;
+    }
+
     public static string Marker(int sepType, string type) => sepType switch
     {
         20 when type.Equals("Vocals", StringComparison.OrdinalIgnoreCase) => "DEMUCS-VOCALS",
@@ -178,7 +197,9 @@ public sealed class FakeMvsepApi : IMvsepApi
         return -1;
     }
 
-    private static string[] TypesFor(int sepType) => sepType switch
+    private static string[] TypesFor(int sepType, int? presetId) => presetId.HasValue
+        ? ["Vocal", "Instrumental"]
+        : sepType switch
     {
         20 => ["Vocals", "Instrumental", "Drums", "Bass", "Other"],
         138 => ["Other", "Dry vocals"],
@@ -191,6 +212,8 @@ public sealed class FakeMvsepApi : IMvsepApi
         public int JobId { get; init; }
         public string Hash { get; init; } = "";
         public int SepType { get; init; }
+        public int? PresetId { get; init; }
+        public int OutputFormat { get; init; }
         public string InputPath { get; init; } = "";
         public string[] Plan { get; set; } = [];
         public int Index { get; set; }

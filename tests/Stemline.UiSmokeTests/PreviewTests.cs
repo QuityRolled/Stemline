@@ -39,7 +39,7 @@ public sealed class PreviewApi : IMvsepApi
     public Task<UserInfo> GetUserAsync(ServerRegion region, string apiKey, ApiCallOptions options, Action<string>? log, CancellationToken ct)
     {
         LastUserKey = apiKey;
-        return Task.FromResult(new UserInfo("Quity", "quity@example.com", 1240, true));
+        return Task.FromResult(new UserInfo("Preview account", "", 1240, true));
     }
 
     public Task<ConnectionTestResult> TestServerAsync(ServerRegion region, ApiCallOptions options, CancellationToken ct)
@@ -176,7 +176,7 @@ public sealed class MainWindowPreviewTests
             var api = new PreviewApi();
             var vm = new MainViewModel(store, api, new PipelineRunner(api, Path.Combine(temp, "work")),
                 name => name == ApiKeyResolver.EnvironmentVariableName ? fakeSecret : null);
-            var window = new MainWindow { DataContext = vm };
+            var window = new MainWindow { DataContext = vm, Width = 1920, Height = 1080 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
@@ -256,7 +256,7 @@ public sealed class MainWindowPreviewTests
 
             var api = new PreviewApi();
             var vm = new MainViewModel(store, api, new PipelineRunner(api, Path.Combine(temp, "work")), _ => null);
-            var window = new MainWindow { DataContext = vm };
+            var window = new MainWindow { DataContext = vm, Width = 1920, Height = 1080 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
 

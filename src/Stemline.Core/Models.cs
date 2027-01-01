@@ -1,8 +1,18 @@
 namespace Stemline.Core;
 
 /// <summary>MVSep'in güncel API dokümanındaki bölgesel uç noktalar.</summary>
-public sealed record ServerRegion(string Id, string BaseUrl, bool Deprecated = false)
+public sealed class ServerRegion
 {
+    public ServerRegion(string id, string baseUrl, bool deprecated = false)
+    {
+        Id = id;
+        BaseUrl = baseUrl;
+        Deprecated = deprecated;
+    }
+
+    public string Id { get; }
+    public string BaseUrl { get; }
+    public bool Deprecated { get; }
     public string Host => new Uri(BaseUrl).Host;
     public string Name => L.T("Region." + Id);
     public string ShortName => L.T("RegionShort." + Id);
@@ -68,15 +78,18 @@ public sealed record ChainStep(
     int SepType,
     IReadOnlyDictionary<string, string> AddOptions,
     string ModelLabel,
-    string StageFile)
+    string StageFile,
+    int OutputFormat = Chain.OutputFormatWav16)
 {
     public string Verb => L.T("StepVerb." + Id);
+
+    public string OutputExtension => OutputFormat == 2 ? ".flac" : ".wav";
 
     public string ParametersText
     {
         get
         {
-            var parts = new List<string> { $"sep_type={SepType}", $"output_format={Chain.OutputFormatWav16}" };
+            var parts = new List<string> { $"sep_type={SepType}", $"output_format={OutputFormat}" };
             parts.AddRange(AddOptions.Select(kv => $"{kv.Key}={kv.Value}"));
             return string.Join(", ", parts);
         }
@@ -98,28 +111,47 @@ public sealed class SongCheckpoint
     public string InputPath { get; set; } = "";
     public long FileSize { get; set; }
     public long LastWriteUtcTicks { get; set; }
+
+    /// <summary>Bu işi üreten preset'in imzası; preset değişirse ara çıktılar sıfırlanır.</summary>
+    public string PresetSignature { get; set; } = "";
+
+    /// <summary>Şarkının kendi çıktı klasörü.</summary>
+    public string SongFolder { get; set; } = "";
+
+    /// <summary>MVSep preset_id ile çalıştırılan işler için tek aşamalı kayıt.</summary>
     public List<StageCheckpoint> Stages { get; set; } = [];
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 
-    public static SongCheckpoint Create(string inputPath)
+    public static SongCheckpoint Create(string inputPath, Preset? preset = null)
     {
         var info = new FileInfo(inputPath);
+        var steps = StepIds(preset);
         return new SongCheckpoint
         {
             InputPath = info.FullName,
             FileSize = info.Length,
             LastWriteUtcTicks = info.LastWriteTimeUtc.Ticks,
-            Stages = Chain.Steps.Select(s => new StageCheckpoint { Id = s.Id }).ToList(),
+            PresetSignature = (preset ?? Preset.Default).Signature,
+            Stages = steps.Select(id => new StageCheckpoint { Id = id }).ToList(),
         };
     }
 
-    public void EnsureStages()
+    public static List<string> StepIds(Preset? preset)
     {
-        foreach (var step in Chain.Steps)
-        {
-            if (Stages.All(s => s.Id != step.Id))
-                Stages.Add(new StageCheckpoint { Id = step.Id });
-        }
+        preset ??= Preset.Default;
+        if (preset.MvsepPresetId.HasValue) return ["mvsep-preset"];
+        if (IsStandardChain(preset)) return Chain.Steps.Select(s => s.Id).ToList();
+        return Enumerable.Range(0, preset.Steps.Count).Select(i => $"step{i}").ToList();
+    }
+
+    public static bool IsStandardChain(Preset preset) =>
+        preset.Id == "standard" && preset.Steps.Count == Chain.Steps.Count &&
+        preset.Steps.Select((s, i) => s.ModelId == Chain.Steps[i].SepType).All(x => x);
+
+    public StageCheckpoint StepAt(int index)
+    {
+        while (Stages.Count <= index) Stages.Add(new StageCheckpoint { Id = $"step{Stages.Count}" });
+        return Stages[index];
     }
 
     public StageCheckpoint Stage(string id) => Stages.First(s => s.Id == id);
@@ -128,6 +160,9 @@ public sealed class SongCheckpoint
         string.Equals(InputPath, info.FullName, StringComparison.OrdinalIgnoreCase) &&
         FileSize == info.Length &&
         LastWriteUtcTicks == info.LastWriteTimeUtc.Ticks;
+
+    public bool MatchesPreset(Preset preset) =>
+        string.Equals(PresetSignature, preset.Signature, StringComparison.Ordinal);
 }
 
 public enum SongRunState
@@ -147,7 +182,7 @@ public enum StageRunState
     Failed,
 }
 
-public sealed record SeparationRequest(string InputPath, ChainStep Step);
+public sealed record SeparationRequest(string InputPath, ChainStep Step, int? PresetId = null);
 
 public sealed record SeparationFile(string Type, string Url, string Download, string Size = "")
 {
@@ -194,10 +229,11 @@ public sealed record PipelineResult(
     string? VocalPath,
     string? InstrumentalPath,
     string? FailedStageId,
-    string? ErrorMessage)
+    string? ErrorMessage,
+    string? SongFolder = null)
 {
-    public static PipelineResult Completed(string vocalPath, string instrumentalPath) =>
-        new(true, vocalPath, instrumentalPath, null, null);
+    public static PipelineResult Completed(string vocalPath, string? instrumentalPath, string? songFolder = null) =>
+        new(true, vocalPath, instrumentalPath, null, null, songFolder);
 }
 
 public sealed class PipelineStageException : Exception

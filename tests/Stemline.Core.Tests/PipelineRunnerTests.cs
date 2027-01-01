@@ -64,8 +64,8 @@ public sealed class PipelineRunnerTests : IDisposable
 
         Assert.True(File.Exists(result.VocalPath));
         Assert.True(File.Exists(result.InstrumentalPath));
-        Assert.Equal("Fist Bump - Vocal.wav", Path.GetFileName(result.VocalPath));
-        Assert.Equal("Fist Bump - Instrumental.wav", Path.GetFileName(result.InstrumentalPath));
+        Assert.Equal(Path.Combine(_out, "Fist Bump", "Vocal.wav"), result.VocalPath);
+        Assert.Equal(Path.Combine(_out, "Fist Bump", "Instrumental.wav"), result.InstrumentalPath);
         Assert.Equal("CLEAN-VOCALS", Text(result.VocalPath!));
         Assert.Equal("DEMUCS-INSTRUMENTAL", Text(result.InstrumentalPath!));
         Assert.True(PipelineRunner.IsValidWav(result.VocalPath));
@@ -94,10 +94,10 @@ public sealed class PipelineRunnerTests : IDisposable
         Assert.Equal("deeffect", ex.StageId);
         Assert.True(ex.CanResume);
         Assert.Contains("Stopped at DeEffect", ex.Message);
-        Assert.True(File.Exists(Path.Combine(_out, "Fist Bump - Instrumental.wav")));
-        Assert.False(File.Exists(Path.Combine(_out, "Fist Bump - Vocal.wav")));
+        Assert.True(File.Exists(Path.Combine(_out, "Fist Bump", "Instrumental.wav")));
+        Assert.False(File.Exists(Path.Combine(_out, "Fist Bump", "Vocal.wav")));
         var workDir = runner.GetWorkDirectory(_input);
-        Assert.True(File.Exists(Path.Combine(workDir, "demucs-vocals.wav")));
+        Assert.True(File.Exists(Path.Combine(_out, "Fist Bump", "temps", "01 - Demucs4 HT.wav")));
         Assert.Contains("Saved progress: 1/3 steps done", runner.DescribeSavedProgress(_input) ?? "");
         Assert.Equal(1, fake.CreatedCount(20));
 
@@ -166,8 +166,8 @@ public sealed class PipelineRunnerTests : IDisposable
         Assert.Equal(1, fake.CancelCalls);
         var deeffectHash = fake.HashFor(138);
         Assert.Equal(deeffectHash, fake.CanceledHash);
-        Assert.True(File.Exists(Path.Combine(_out, "Fist Bump - Instrumental.wav")));
-        Assert.False(File.Exists(Path.Combine(_out, "Fist Bump - Vocal.wav")));
+        Assert.True(File.Exists(Path.Combine(_out, "Fist Bump", "Instrumental.wav")));
+        Assert.False(File.Exists(Path.Combine(_out, "Fist Bump", "Vocal.wav")));
         Assert.Contains(logs, l => l.Contains("job on the server was cancelled"));
 
         fake.OnStatusPolled = null;
@@ -233,8 +233,8 @@ public sealed class PipelineRunnerTests : IDisposable
         Assert.Equal("clean", ex.StageId);
         Assert.True(ex.CanResume);
         Assert.Contains("instead of WAV", ex.Message);
-        Assert.False(File.Exists(Path.Combine(_out, "Fist Bump - Vocal.wav")));
-        Assert.True(File.Exists(Path.Combine(_out, "Fist Bump - Instrumental.wav")));
+        Assert.False(File.Exists(Path.Combine(_out, "Fist Bump", "Vocal.wav")));
+        Assert.True(File.Exists(Path.Combine(_out, "Fist Bump", "Instrumental.wav")));
         Assert.Equal(1, fake.CreatedCount(47));
 
         logs.Clear();

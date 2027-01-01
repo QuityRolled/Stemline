@@ -8,13 +8,17 @@ using System.Text.Json.Serialization;
 namespace Stemline.Core;
 
 /// <summary>
-/// Üç adımlı zinciri yürütür: Demucs4 HT → DeEffect → DeNoise (Clean Vocals).
-/// Her adımın iş kimliği ve çıktısı diske kaydedilir; hata veya iptal sonrası
-/// aynı kaynak dosyayla tekrar başlatıldığında tamamlanan adımlar atlanır,
-/// yarım kalan iş kayıtlı hash üzerinden sürdürülür.
+/// Bir preset'in adımlarını sırayla yürütür. Varsayılan preset üç adımlı zincirdir
+/// (Demucs4 HT → DeEffect → DeNoise). Her adımın iş kimliği ve çıktısı diske kaydedilir;
+/// hata veya iptal sonrası aynı kaynak dosya ve preset ile tekrar başlatıldığında
+/// tamamlanan adımlar atlanır, yarım kalan iş kayıtlı hash üzerinden sürdürülür.
+/// Yeni çıktı düzeni: &lt;çıktı kökü&gt;\&lt;şarkı adı&gt;\temps\NN - &lt;model&gt;.&lt;uzantı&gt; ve
+/// final Vocal / Instrumental dosyaları şarkı klasöründe.
 /// </summary>
 public sealed class PipelineRunner
 {
+    public const string TempFolderName = "temps";
+
     private static readonly JsonSerializerOptions CheckpointJson = new()
     {
         WriteIndented = true,
@@ -34,32 +38,34 @@ public sealed class PipelineRunner
         _workRoot = workRoot ?? AppPaths.WorkRoot;
     }
 
-    public string GetWorkDirectory(string inputPath)
+    public string GetWorkDirectory(string inputPath, string? presetSignature = null)
     {
         var full = Path.GetFullPath(inputPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(full.ToLowerInvariant()))).ToLowerInvariant()[..12];
+        var signature = presetSignature ?? Preset.Default.Signature;
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{full.ToLowerInvariant()}|{signature}"))).ToLowerInvariant()[..12];
         var name = SanitizeFileName(Path.GetFileNameWithoutExtension(full), 40);
         return Path.Combine(_workRoot, $"{hash}_{name}");
     }
 
     /// <summary>Diskte bu şarkıya ait yarım kalmış iş varsa kısa bir açıklama döndürür.</summary>
-    public string? DescribeSavedProgress(string inputPath)
+    public string? DescribeSavedProgress(string inputPath, Preset? preset = null)
     {
         try
         {
+            preset ??= Preset.Default;
             if (!File.Exists(inputPath)) return null;
             var info = new FileInfo(inputPath);
-            var path = Path.Combine(GetWorkDirectory(inputPath), "checkpoint.json");
+            var path = Path.Combine(GetWorkDirectory(inputPath, preset.Signature), "checkpoint.json");
             if (!File.Exists(path)) return null;
             var cp = JsonSerializer.Deserialize<SongCheckpoint>(File.ReadAllText(path, Encoding.UTF8), CheckpointJson);
-            if (cp == null || !cp.MatchesSource(info)) return null;
-            cp.EnsureStages();
+            if (cp == null || !cp.MatchesSource(info) || !cp.MatchesPreset(preset)) return null;
+            var total = SongCheckpoint.StepIds(preset).Count;
             var done = cp.Stages.Count(s => s.State == StageRunState.Done);
             var active = cp.Stages.Any(s => s.State == StageRunState.Running && !string.IsNullOrEmpty(s.Hash));
             if (done == 0 && !active) return null;
             return active
-                ? L.F("RunnerSavedProgressResumable", done)
-                : L.F("RunnerSavedProgress", done);
+                ? L.F("RunnerSavedProgressResumableN", done, total)
+                : L.F("RunnerSavedProgressN", done, total);
         }
         catch
         {
@@ -67,13 +73,23 @@ public sealed class PipelineRunner
         }
     }
 
-    public async Task<PipelineResult> RunAsync(
+    public Task<PipelineResult> RunAsync(
         string inputPath,
         AppSettings settings,
         Action<PipelineProgress> onProgress,
         Action<string> onLog,
+        CancellationToken ct) =>
+        RunAsync(inputPath, settings, Preset.Default, onProgress, onLog, ct);
+
+    public async Task<PipelineResult> RunAsync(
+        string inputPath,
+        AppSettings settings,
+        Preset preset,
+        Action<PipelineProgress> onProgress,
+        Action<string> onLog,
         CancellationToken ct)
     {
+        preset ??= Preset.Default;
         var config = settings.Clone();
         config.Normalize();
 
@@ -107,56 +123,82 @@ public sealed class PipelineRunner
             throw ApiErrors.File(L.F("RunnerInputAccess", ex.Message), ex.ToString(), ex);
         }
 
-        var workDir = GetWorkDirectory(fullInput);
-        var outputDir = config.OutputFolder;
+        var workDir = GetWorkDirectory(fullInput, preset.Signature);
+        var outputRoot = config.OutputFolder;
         try
         {
             Directory.CreateDirectory(workDir);
-            Directory.CreateDirectory(outputDir);
+            Directory.CreateDirectory(outputRoot);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             throw ApiErrors.File(L.F("RunnerWorkFolder", ex.Message), ex.ToString(), ex);
         }
 
-        var baseName = Path.GetFileNameWithoutExtension(fullInput);
-        var vocalOutputPath = Path.Combine(outputDir, baseName + " - Vocal.wav");
-        var instrumentalOutputPath = Path.Combine(outputDir, baseName + " - Instrumental.wav");
-
         onLog(L.F("RunnerProcessing", Path.GetFileName(fullInput), config.Server.Name, config.TimeoutSeconds));
+        onLog(L.F("RunnerPresetActive", preset.Name));
 
-        var checkpoint = LoadOrCreateCheckpoint(fullInput, inputInfo, workDir, onLog);
+        if (preset.MvsepPresetId.HasValue)
+            return await RunMvsepPresetAsync(fullInput, inputInfo, preset, config, workDir, outputRoot, onProgress, onLog, ct).ConfigureAwait(false);
+
+        if (preset.Steps.Count == 0)
+            throw new MvsepApiException(ApiErrorKind.InvalidRequest, L.T("PresetErrNoSteps"), "preset has no steps", isTransient: false);
+
+        var checkpoint = LoadOrCreateCheckpoint(fullInput, inputInfo, preset, workDir, outputRoot, onLog);
+        var songFolder = checkpoint.SongFolder;
+        var tempsDir = Path.Combine(songFolder, TempFolderName);
+        var stepIds = SongCheckpoint.StepIds(preset);
+        var stepCount = preset.Steps.Count;
         var callOptions = new ApiCallOptions(config.TimeoutSeconds);
 
-        for (var index = 0; index < Chain.Steps.Count; index++)
+        try
+        {
+            Directory.CreateDirectory(tempsDir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw ApiErrors.File(L.F("RunnerWorkFolder", ex.Message), ex.ToString(), ex);
+        }
+
+        var firstStep = preset.Steps[0];
+        var lastStep = preset.Steps[^1];
+        var instrumentalTemp = TempStepPath(tempsDir, 0, firstStep.ModelName, firstStep.Extension, instrumental: true);
+        var instrumentalOutputPath = Path.Combine(songFolder, "Instrumental" + (PresetStep.NormalizeFormat(firstStep.OutputFormat) == 2 ? ".flac" : ".wav"));
+        var vocalOutputPath = Path.Combine(songFolder, "Vocal" + lastStep.Extension);
+
+        for (var index = 0; index < stepCount; index++)
         {
             ct.ThrowIfCancellationRequested();
-            var step = Chain.Steps[index];
-            var stage = checkpoint.Stage(step.Id);
+            var step = preset.Steps[index];
+            var stepId = stepIds[index];
+            var stage = checkpoint.StepAt(index);
+            if (string.IsNullOrEmpty(stage.Id)) stage.Id = stepId;
+            var chainStep = step.ToChainStep(stepId, TempStepPath(tempsDir, index, step.ModelName, step.Extension));
+            var vocalTemp = TempStepPath(tempsDir, index, step.ModelName, step.Extension);
 
             // Önceki adım tamamlanmışsa ve çıktısı yerindeyse yeniden iş oluşturma.
             if (stage.State == StageRunState.Done)
             {
-                if (!string.IsNullOrEmpty(stage.OutputFile) && IsValidWav(stage.OutputFile))
+                if (!string.IsNullOrEmpty(stage.OutputFile) && IsValidAudio(stage.OutputFile, step.OutputFormat))
                 {
-                    onLog(L.F("RunnerStepAlreadyDone", step.Title));
+                    onLog(L.F("RunnerStepAlreadyDone", chainStep.Title));
                     if (index == 0)
                     {
                         try
                         {
-                            await PublishInstrumentalAsync(workDir, instrumentalOutputPath, inputInfo, onLog, ct).ConfigureAwait(false);
+                            await PublishInstrumentalAsync(instrumentalTemp, instrumentalOutputPath, onLog, ct).ConfigureAwait(false);
                         }
                         catch (MvsepApiException ex)
                         {
-                            onLog("✗ " + L.F("RunnerStoppedStage", step.Title, ex.UserMessage));
-                            throw new PipelineStageException(step.Id, step.Title, L.F("RunnerStoppedStage", step.Title, ex.UserMessage), canResume: true, ex);
+                            onLog("✗ " + L.F("RunnerStoppedStage", chainStep.Title, ex.UserMessage));
+                            throw new PipelineStageException(stepId, chainStep.Title, L.F("RunnerStoppedStage", chainStep.Title, ex.UserMessage), canResume: true, ex);
                         }
                     }
-                    onProgress(new PipelineProgress(index, StageRunState.Done, L.T("RunnerStepDone"), 1, (index + 1) / (double)Chain.Steps.Count));
+                    onProgress(new PipelineProgress(index, StageRunState.Done, L.T("RunnerStepDone"), 1, Overall(index, 1, stepCount)));
                     continue;
                 }
 
-                onLog(L.F("RunnerSavedOutputMissing", step.Title));
+                onLog(L.F("RunnerSavedOutputMissing", chainStep.Title));
                 stage.State = StageRunState.Pending;
                 stage.OutputFile = null;
                 SaveCheckpoint(workDir, checkpoint);
@@ -176,13 +218,14 @@ public sealed class PipelineRunner
             }
             else
             {
-                var previousStep = Chain.Steps[index - 1];
-                stageInput = checkpoint.Stage(previousStep.Id).OutputFile;
+                var previous = checkpoint.StepAt(index - 1);
+                stageInput = previous.OutputFile;
                 if (string.IsNullOrEmpty(stageInput) || !File.Exists(stageInput))
                 {
-                    var msg = L.F("RunnerPrevOutputMissing", step.Title, previousStep.Title);
+                    var prevTitle = preset.Steps[index - 1].ModelName;
+                    var msg = L.F("RunnerPrevOutputMissing", chainStep.Title, prevTitle);
                     onLog("✗ " + msg);
-                    throw new PipelineStageException(step.Id, step.Title, msg, canResume: false);
+                    throw new PipelineStageException(stepId, chainStep.Title, msg, canResume: false);
                 }
             }
 
@@ -194,8 +237,8 @@ public sealed class PipelineRunner
                 if (stage.State == StageRunState.Running && !string.IsNullOrEmpty(stage.Hash))
                 {
                     var resumedHash = stage.Hash;
-                    onLog(L.F("RunnerResumeFound", step.Title, ShortHash(resumedHash)));
-                    onProgress(new PipelineProgress(index, StageRunState.Running, L.T("RunnerResumeChecking"), 0.02, Overall(index, 0.02)));
+                    onLog(L.F("RunnerResumeFound", chainStep.Title, ShortHash(resumedHash)));
+                    onProgress(new PipelineProgress(index, StageRunState.Running, L.T("RunnerResumeChecking"), 0.02, Overall(index, 0.02, stepCount)));
 
                     try
                     {
@@ -211,9 +254,9 @@ public sealed class PipelineRunner
 
                     if (status != null && status.IsActive)
                     {
-                        ReportServerStatus(status, index, step, onProgress);
+                        ReportServerStatus(status, index, chainStep, stepCount, onProgress);
                         status = await _api.WaitForCompletionAsync(config.Server, resumedHash, callOptions,
-                            s => ReportServerStatus(s, index, step, onProgress), onLog, ct).ConfigureAwait(false);
+                            s => ReportServerStatus(s, index, chainStep, stepCount, onProgress), onLog, ct).ConfigureAwait(false);
                     }
 
                     if (status != null && status.IsFailed)
@@ -234,11 +277,11 @@ public sealed class PipelineRunner
                 // 2) Yeni iş oluştur ve tamamlanmasını bekle.
                 if (status == null)
                 {
-                    onProgress(new PipelineProgress(index, StageRunState.Running, L.T("RunnerCreatingJob"), 0.03, Overall(index, 0.03)));
+                    onProgress(new PipelineProgress(index, StageRunState.Running, L.T("RunnerCreatingJob"), 0.03, Overall(index, 0.03, stepCount)));
                     var newHash = await _api.CreateSeparationAsync(
                         config.Server,
                         config.ApiKey,
-                        new SeparationRequest(stageInput!, step),
+                        new SeparationRequest(stageInput!, chainStep),
                         callOptions,
                         onLog,
                         ct).ConfigureAwait(false);
@@ -249,11 +292,11 @@ public sealed class PipelineRunner
                     stage.LastError = null;
                     stage.UpdatedAtUtc = DateTime.UtcNow;
                     SaveCheckpoint(workDir, checkpoint);
-                    onLog(L.F("RunnerJobCreated", step.Title, ShortHash(newHash)));
+                    onLog(L.F("RunnerJobCreated", chainStep.Title, ShortHash(newHash)));
 
-                    onProgress(new PipelineProgress(index, StageRunState.Running, L.T("RunnerQueued"), 0.06, Overall(index, 0.06)));
+                    onProgress(new PipelineProgress(index, StageRunState.Running, L.T("RunnerQueued"), 0.06, Overall(index, 0.06, stepCount)));
                     status = await _api.WaitForCompletionAsync(config.Server, newHash, callOptions,
-                        s => ReportServerStatus(s, index, step, onProgress), onLog, ct).ConfigureAwait(false);
+                        s => ReportServerStatus(s, index, chainStep, stepCount, onProgress), onLog, ct).ConfigureAwait(false);
                 }
 
                 if (status.IsFailed)
@@ -263,33 +306,28 @@ public sealed class PipelineRunner
                     stage.LastError = reason;
                     stage.UpdatedAtUtc = DateTime.UtcNow;
                     SaveCheckpoint(workDir, checkpoint);
-                    var msg = L.F("RunnerJobFailed", step.Title, reason);
+                    var msg = L.F("RunnerJobFailed", chainStep.Title, reason);
                     onLog("✗ " + msg);
-                    throw new PipelineStageException(step.Id, step.Title, msg, canResume: false);
+                    throw new PipelineStageException(stepId, chainStep.Title, msg, canResume: false);
                 }
 
                 if (!status.IsDone)
                     throw ApiErrors.Protocol(L.F("RunnerUnexpectedStatus", status.Status));
 
-                // 3) Çıktıları indir, WAV olarak doğrula ve adımı tamamlandı olarak kaydet.
-                if (index == 0)
-                {
-                    await FinalizeDemucsAsync(step, stage, status, workDir, checkpoint, config, callOptions, index, onProgress, onLog, ct).ConfigureAwait(false);
-                    await PublishInstrumentalAsync(workDir, instrumentalOutputPath, inputInfo, onLog, ct).ConfigureAwait(false);
-                }
-                else
-                {
-                    await FinalizeVocalAsync(step, stage, status, workDir, checkpoint, config, callOptions, index, onProgress, onLog, ct).ConfigureAwait(false);
-                }
+                // 3) Çıktıları indir, biçimi doğrula ve adımı tamamlandı olarak kaydet.
+                await FinalizeStepAsync(index, step, stage, status, vocalTemp, instrumentalTemp, workDir, checkpoint, config, callOptions, stepCount, onProgress, onLog, ct).ConfigureAwait(false);
 
-                onProgress(new PipelineProgress(index, StageRunState.Done, L.T("RunnerCompleted"), 1, (index + 1) / (double)Chain.Steps.Count));
-                onLog(L.F("RunnerStepCompleted", step.Title));
+                if (index == 0)
+                    await PublishInstrumentalAsync(instrumentalTemp, instrumentalOutputPath, onLog, ct).ConfigureAwait(false);
+
+                onProgress(new PipelineProgress(index, StageRunState.Done, L.T("RunnerCompleted"), 1, Overall(index, 1, stepCount)));
+                onLog(L.F("RunnerStepCompleted", chainStep.Title));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 if (stage.State == StageRunState.Running && !string.IsNullOrEmpty(stage.Hash))
                 {
-                    onProgress(new PipelineProgress(index, StageRunState.Running, L.T("RunnerCancelling"), 0.02, Overall(index, 0.02)));
+                    onProgress(new PipelineProgress(index, StageRunState.Running, L.T("RunnerCancelling"), 0.02, Overall(index, 0.02, stepCount)));
                     onLog(L.T("RunnerCancelRequested"));
                     var canceledOnServer = false;
                     try
@@ -337,10 +375,10 @@ public sealed class PipelineRunner
                 }
 
                 var canResume = stage.State == StageRunState.Running || stage.State == StageRunState.Done || checkpoint.Stages.Any(s => s.State == StageRunState.Done);
-                var msg = L.F("RunnerStoppedStage", step.Title, ex.UserMessage);
+                var msg = L.F("RunnerStoppedStage", chainStep.Title, ex.UserMessage);
                 onLog("✗ " + msg);
                 if (canResume) onLog(L.T("RunnerStepsKept"));
-                throw new PipelineStageException(step.Id, step.Title, msg, canResume, ex);
+                throw new PipelineStageException(stepId, chainStep.Title, msg, canResume, ex);
             }
             catch (Exception ex)
             {
@@ -351,24 +389,43 @@ public sealed class PipelineRunner
                     stage.UpdatedAtUtc = DateTime.UtcNow;
                     SaveCheckpoint(workDir, checkpoint);
                 }
-                var msg = L.F("RunnerStepUnexpected", step.Title, ex.Message);
+                var msg = L.F("RunnerStepUnexpected", chainStep.Title, ex.Message);
                 onLog("✗ " + msg);
-                throw new PipelineStageException(step.Id, step.Title, msg, canResume: stage.State == StageRunState.Done, ex);
+                throw new PipelineStageException(stepId, chainStep.Title, msg, canResume: stage.State == StageRunState.Done, ex);
             }
         }
 
-        // Son adım tamamlandıktan sonra temiz vokali çıktı klasörüne yaz.
+        // Son adım tamamlandıktan sonra temiz vokali ve instrumental'ı şarkı klasörüne yaz.
+        string? finalInstrumental = null;
         try
         {
             ct.ThrowIfCancellationRequested();
-            var cleanStage = checkpoint.Stage("clean");
-            if (string.IsNullOrEmpty(cleanStage.OutputFile) || !IsValidWav(cleanStage.OutputFile))
-                throw ApiErrors.File(L.T("RunnerCleanMissing"), cleanStage.OutputFile ?? "");
-            CopyAtomic(cleanStage.OutputFile, vocalOutputPath);
+            var lastStage = checkpoint.StepAt(stepCount - 1);
+            if (string.IsNullOrEmpty(lastStage.OutputFile) || !IsValidAudio(lastStage.OutputFile, lastStep.OutputFormat))
+                throw ApiErrors.File(L.T("RunnerCleanMissing"), lastStage.OutputFile ?? "");
+            CopyAtomic(lastStage.OutputFile, vocalOutputPath);
             onLog(L.F("RunnerVocalSaved", vocalOutputPath));
-            onLog(L.F("RunnerInstrumentalSaved", instrumentalOutputPath));
-            onProgress(new PipelineProgress(Chain.Steps.Count - 1, StageRunState.Done, L.T("RunnerOutputsSaved"), 1, 1));
-            return PipelineResult.Completed(vocalOutputPath, instrumentalOutputPath);
+
+            if (File.Exists(instrumentalTemp))
+            {
+                finalInstrumental = instrumentalOutputPath;
+                onLog(L.F("RunnerInstrumentalSaved", instrumentalOutputPath));
+            }
+            else if (preset.Steps.Count > 1)
+            {
+                // Tek adımlı olmayan presetlerde ilk adım instrumental vermediyse yine de devam et.
+                onLog(L.T("RunnerNoInstrumental"));
+            }
+
+            if (config.CleanTempsAfterRun)
+            {
+                TryDeleteDirectory(tempsDir);
+                onLog(L.F("RunnerTempsCleaned", tempsDir));
+            }
+
+            onLog(L.F("RunnerSongFolder", songFolder));
+            onProgress(new PipelineProgress(stepCount - 1, StageRunState.Done, L.T("RunnerOutputsSaved"), 1, 1));
+            return PipelineResult.Completed(vocalOutputPath, finalInstrumental, songFolder);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -381,7 +438,140 @@ public sealed class PipelineRunner
             var msg = L.F("RunnerVocalWriteFailed", message);
             onLog("✗ " + msg);
             onLog(L.T("RunnerOutputsKept"));
-            throw new PipelineStageException("clean", "Clean Vocals", msg, canResume: true, ex);
+            throw new PipelineStageException(stepIds[^1], lastStep.ModelName, msg, canResume: true, ex);
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // MVSep hesabındaki kayıtlı preset (preset_id) ile çalıştırma
+    // ---------------------------------------------------------------------
+
+    private async Task<PipelineResult> RunMvsepPresetAsync(
+        string fullInput,
+        FileInfo inputInfo,
+        Preset preset,
+        AppSettings config,
+        string workDir,
+        string outputRoot,
+        Action<PipelineProgress> onProgress,
+        Action<string> onLog,
+        CancellationToken ct)
+    {
+        var checkpoint = LoadOrCreateCheckpoint(fullInput, inputInfo, preset, workDir, outputRoot, onLog);
+        var songFolder = checkpoint.SongFolder;
+        var stage = checkpoint.StepAt(0);
+        var callOptions = new ApiCallOptions(config.TimeoutSeconds);
+        var title = preset.Name;
+        const int total = 1;
+
+        try
+        {
+            SeparationStatus? status = null;
+            if (stage.State == StageRunState.Done && !string.IsNullOrEmpty(stage.OutputFile) && File.Exists(stage.OutputFile))
+            {
+                onLog(L.F("RunnerStepAlreadyDone", title));
+                onProgress(new PipelineProgress(0, StageRunState.Done, L.T("RunnerStepDone"), 1, 1));
+                return PipelineResult.Completed(stage.OutputFile!, null, songFolder);
+            }
+
+            if (stage.State == StageRunState.Running && !string.IsNullOrEmpty(stage.Hash))
+            {
+                try
+                {
+                    status = await _api.GetStatusAsync(config.Server, stage.Hash, callOptions, ct).ConfigureAwait(false);
+                }
+                catch (MvsepApiException ex) when (ex.Kind == ApiErrorKind.NotFound)
+                {
+                    stage.Hash = null;
+                    stage.State = StageRunState.Pending;
+                    status = null;
+                }
+            }
+
+            if (status == null)
+            {
+                var dummy = new ChainStep("mvsep-preset", title, 0, new Dictionary<string, string>(), title, "", Chain.OutputFormatWav16);
+                onProgress(new PipelineProgress(0, StageRunState.Running, L.T("RunnerCreatingJob"), 0.03, 0.03));
+                var hash = await _api.CreateSeparationAsync(
+                    config.Server, config.ApiKey,
+                    new SeparationRequest(fullInput, dummy, preset.MvsepPresetId),
+                    callOptions, onLog, ct).ConfigureAwait(false);
+                stage.Hash = hash;
+                stage.State = StageRunState.Running;
+                stage.OutputFile = null;
+                SaveCheckpoint(workDir, checkpoint);
+                onLog(L.F("RunnerJobCreated", title, ShortHash(hash)));
+                status = await _api.WaitForCompletionAsync(config.Server, hash, callOptions,
+                    s => ReportServerStatus(s, 0, dummy, total, onProgress), onLog, ct).ConfigureAwait(false);
+            }
+            else if (status.IsActive)
+            {
+                status = await _api.WaitForCompletionAsync(config.Server, stage.Hash!, callOptions,
+                    s => ReportServerStatus(s, 0, new ChainStep("mvsep-preset", title, 0, new Dictionary<string, string>(), title, ""), total, onProgress), onLog, ct).ConfigureAwait(false);
+            }
+
+            if (status.IsFailed)
+            {
+                var msg = L.F("RunnerJobFailed", title, FailureText(status));
+                stage.State = StageRunState.Failed;
+                stage.LastError = FailureText(status);
+                SaveCheckpoint(workDir, checkpoint);
+                throw new PipelineStageException("mvsep-preset", title, msg, canResume: false);
+            }
+            if (!status.IsDone)
+                throw ApiErrors.Protocol(L.F("RunnerUnexpectedStatus", status.Status));
+
+            if (status.Files.Count == 0)
+                throw ApiErrors.Protocol(L.T("StemNoFiles"), transient: true);
+
+            string? firstPath = null;
+            string? secondPath = null;
+            for (var i = 0; i < status.Files.Count; i++)
+            {
+                var file = status.Files[i];
+                var ext = SafeExtension(file);
+                var label = SanitizeFileName(string.IsNullOrWhiteSpace(file.Type) ? $"Output {i + 1}" : file.Type, 60);
+                var target = Path.Combine(songFolder, label + ext);
+                var part = target + ".part";
+                await DownloadCheckedAsync(file, part, ext, config, callOptions, 0, title, total, onProgress, onLog, ct).ConfigureAwait(false);
+                File.Move(part, target, overwrite: true);
+                if (i == 0) firstPath = target;
+                else if (i == 1) secondPath = target;
+            }
+
+            stage.OutputFile = firstPath;
+            stage.State = StageRunState.Done;
+            stage.LastError = null;
+            SaveCheckpoint(workDir, checkpoint);
+            onLog(L.F("RunnerSongFolder", songFolder));
+            onProgress(new PipelineProgress(0, StageRunState.Done, L.T("RunnerOutputsSaved"), 1, 1));
+            return PipelineResult.Completed(firstPath!, secondPath, songFolder);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            if (stage.State == StageRunState.Running && !string.IsNullOrEmpty(stage.Hash))
+            {
+                SaveCheckpoint(workDir, checkpoint);
+                onLog(L.T("RunnerCancelRequested"));
+                await _api.CancelJobAsync(config.Server, config.ApiKey, stage.Hash, callOptions, onLog, CancellationToken.None).ConfigureAwait(false);
+            }
+            throw;
+        }
+        catch (PipelineStageException)
+        {
+            throw;
+        }
+        catch (MvsepApiException ex)
+        {
+            if (stage.State != StageRunState.Done)
+            {
+                stage.LastError = ex.UserMessage;
+                if (ex.Kind == ApiErrorKind.NotFound) { stage.Hash = null; stage.State = StageRunState.Failed; }
+                SaveCheckpoint(workDir, checkpoint);
+            }
+            var msg = L.F("RunnerStoppedStage", title, ex.UserMessage);
+            onLog("✗ " + msg);
+            throw new PipelineStageException("mvsep-preset", title, msg, canResume: true, ex);
         }
     }
 
@@ -389,93 +579,112 @@ public sealed class PipelineRunner
     // Adım çıktılarını indirme / yayınlama
     // ---------------------------------------------------------------------
 
-    private async Task FinalizeDemucsAsync(
-        ChainStep step,
+    private async Task FinalizeStepAsync(
+        int index,
+        PresetStep step,
         StageCheckpoint stage,
         SeparationStatus status,
+        string vocalTemp,
+        string instrumentalTemp,
         string workDir,
         SongCheckpoint checkpoint,
         AppSettings config,
         ApiCallOptions callOptions,
-        int index,
+        int stepCount,
         Action<PipelineProgress> onProgress,
         Action<string> onLog,
         CancellationToken ct)
     {
-        var vocalFile = StemSelector.SelectVocals(status.Files, step.SepType);
-        var instrumentalFile = StemSelector.SelectInstrumental(status.Files);
-        onLog(L.F("RunnerDownloadsWillBe", vocalFile.DisplayLabel, instrumentalFile.DisplayLabel));
+        var title = string.IsNullOrWhiteSpace(step.ModelName) ? $"Model {step.ModelId}" : step.ModelName;
+        var vocalFile = SelectPrimary(status.Files, step.ModelId, index == 0);
+        SeparationFile? instrumentalFile = null;
+        if (index == 0)
+            instrumentalFile = TrySelectInstrumental(status.Files);
 
-        var finalVocal = Path.Combine(workDir, step.StageFile);
-        var finalInstrumental = Path.Combine(workDir, "demucs-instrumental.wav");
-        var partVocal = finalVocal + ".part";
-        var partInstrumental = finalInstrumental + ".part";
+        if (index == 0 && instrumentalFile != null)
+            onLog(L.F("RunnerDownloadsWillBe", vocalFile.DisplayLabel, instrumentalFile.DisplayLabel));
+        else
+            onLog(L.F("RunnerDownloadWillBe", vocalFile.DisplayLabel));
 
-        await DownloadCheckedAsync(vocalFile, partVocal, workDir, config, callOptions, index, step, onProgress, onLog, ct).ConfigureAwait(false);
-        await DownloadCheckedAsync(instrumentalFile, partInstrumental, workDir, config, callOptions, index, step, onProgress, onLog, ct).ConfigureAwait(false);
+        var partVocal = vocalTemp + ".part";
+        await DownloadCheckedAsync(vocalFile, partVocal, step.Extension, config, callOptions, index, title, stepCount, onProgress, onLog, ct).ConfigureAwait(false);
+        string? partInstrumental = null;
+        if (instrumentalFile != null)
+        {
+            partInstrumental = instrumentalTemp + ".part";
+            await DownloadCheckedAsync(instrumentalFile, partInstrumental, step.Extension, config, callOptions, index, title, stepCount, onProgress, onLog, ct).ConfigureAwait(false);
+        }
 
         try
         {
-            File.Move(partVocal, finalVocal, overwrite: true);
-            File.Move(partInstrumental, finalInstrumental, overwrite: true);
+            File.Move(partVocal, vocalTemp, overwrite: true);
+            if (partInstrumental != null)
+                File.Move(partInstrumental, instrumentalTemp, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             throw ApiErrors.File(L.F("RunnerDownloadsNotSaved", ex.Message), ex.ToString(), ex);
         }
 
-        stage.OutputFile = finalVocal;
+        stage.OutputFile = vocalTemp;
         stage.State = StageRunState.Done;
         stage.LastError = null;
         stage.UpdatedAtUtc = DateTime.UtcNow;
         SaveCheckpoint(workDir, checkpoint);
-        onLog(L.F("RunnerIntermediateOutputs", finalVocal, finalInstrumental));
+        if (partInstrumental != null)
+            onLog(L.F("RunnerIntermediateOutputs", vocalTemp, instrumentalTemp));
+        else
+            onLog(L.F("RunnerIntermediateOutput", vocalTemp));
     }
 
-    private async Task FinalizeVocalAsync(
-        ChainStep step,
-        StageCheckpoint stage,
-        SeparationStatus status,
-        string workDir,
-        SongCheckpoint checkpoint,
-        AppSettings config,
-        ApiCallOptions callOptions,
-        int index,
-        Action<PipelineProgress> onProgress,
-        Action<string> onLog,
-        CancellationToken ct)
+    /// <summary>
+    /// Adımın ana çıktısını seçer: önce bilinen vokal/dry stem'ler, bulunamazsa ilk dosya.
+    /// Böylece vokal olmayan modeller (davul, bas, MIDI, deneysel...) de zincire eklenebilir.
+    /// </summary>
+    private static SeparationFile SelectPrimary(IReadOnlyList<SeparationFile> files, int sepType, bool firstStep)
     {
-        var vocalFile = StemSelector.SelectVocals(status.Files, step.SepType);
-        onLog(L.F("RunnerDownloadWillBe", vocalFile.DisplayLabel));
-        var finalVocal = Path.Combine(workDir, step.StageFile);
-        var partVocal = finalVocal + ".part";
-
-        await DownloadCheckedAsync(vocalFile, partVocal, workDir, config, callOptions, index, step, onProgress, onLog, ct).ConfigureAwait(false);
+        if (files.Count == 0)
+            throw ApiErrors.Protocol(L.T("StemNoFiles"), transient: true);
+        if (files.Count == 1) return files[0];
         try
         {
-            File.Move(partVocal, finalVocal, overwrite: true);
+            return StemSelector.SelectVocals(files, sepType);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (MvsepApiException) when (!firstStep)
         {
-            throw ApiErrors.File(L.F("RunnerDownloadNotSaved", ex.Message), ex.ToString(), ex);
+            return files[0];
         }
+        catch (MvsepApiException)
+        {
+            // İlk adımda da uygun vokal yoksa instrumental dışındaki ilk dosyayı kullan.
+            var inst = TrySelectInstrumental(files);
+            var candidate = files.FirstOrDefault(f => !ReferenceEquals(f, inst));
+            if (candidate != null) return candidate;
+            throw;
+        }
+    }
 
-        stage.OutputFile = finalVocal;
-        stage.State = StageRunState.Done;
-        stage.LastError = null;
-        stage.UpdatedAtUtc = DateTime.UtcNow;
-        SaveCheckpoint(workDir, checkpoint);
-        onLog(L.F("RunnerIntermediateOutput", finalVocal));
+    private static SeparationFile? TrySelectInstrumental(IReadOnlyList<SeparationFile> files)
+    {
+        try
+        {
+            return files.Count == 0 ? null : StemSelector.SelectInstrumental(files);
+        }
+        catch (MvsepApiException)
+        {
+            return null;
+        }
     }
 
     private async Task DownloadCheckedAsync(
         SeparationFile file,
         string partPath,
-        string workDir,
+        string extension,
         AppSettings config,
         ApiCallOptions callOptions,
         int index,
-        ChainStep step,
+        string title,
+        int stepCount,
         Action<PipelineProgress> onProgress,
         Action<string> onLog,
         CancellationToken ct)
@@ -498,7 +707,7 @@ public sealed class PipelineRunner
                     lastPercent = percent;
                     sw.Restart();
                     var stageFraction = 0.9 + 0.09 * fraction;
-                    onProgress(new PipelineProgress(index, StageRunState.Running, L.F("RunnerDownloading", percent), stageFraction, Overall(index, stageFraction)));
+                    onProgress(new PipelineProgress(index, StageRunState.Running, L.F("RunnerDownloading", percent), stageFraction, Overall(index, stageFraction, stepCount)));
                 },
                 onLog,
                 ct).ConfigureAwait(false);
@@ -509,21 +718,23 @@ public sealed class PipelineRunner
             throw;
         }
 
-        if (!IsValidWav(partPath))
+        if (!IsValidAudio(partPath, extension))
         {
             TryDelete(partPath);
             throw ApiErrors.File(
-                L.F("RunnerInvalidWav", file.DisplayLabel),
-                $"invalid wav: {partPath}");
+                L.F("RunnerInvalidFormat", extension == ".flac" ? "FLAC" : "WAV", file.DisplayLabel),
+                $"invalid audio: {partPath}");
         }
     }
 
-    private async Task PublishInstrumentalAsync(string workDir, string instrumentalOutputPath, FileInfo inputInfo, Action<string> onLog, CancellationToken ct)
+    private async Task PublishInstrumentalAsync(string source, string instrumentalOutputPath, Action<string> onLog, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var source = Path.Combine(workDir, "demucs-instrumental.wav");
         if (!File.Exists(source))
-            throw ApiErrors.File(L.T("RunnerInstrumentalMissing"), source);
+        {
+            onLog(L.T("RunnerNoInstrumental"));
+            return;
+        }
 
         // Aynı boyutta dosya zaten yayınlanmışsa kopyalamayı atla.
         if (File.Exists(instrumentalOutputPath) && new FileInfo(instrumentalOutputPath).Length == new FileInfo(source).Length)
@@ -555,13 +766,39 @@ public sealed class PipelineRunner
     }
 
     // ---------------------------------------------------------------------
+    // Çıktı düzeni
+    // ---------------------------------------------------------------------
+
+    public static string TempStepPath(string tempsDir, int stepIndex, string? modelName, string extension, bool instrumental = false)
+    {
+        var model = SanitizeFileName(string.IsNullOrWhiteSpace(modelName) ? "model" : modelName, 60);
+        var suffix = instrumental ? " (instrumental)" : "";
+        return Path.Combine(tempsDir, $"{stepIndex + 1:00} - {model}{suffix}{extension}");
+    }
+
+    /// <summary>Şarkı için çakışmayan klasör seçer: &lt;kök&gt;\&lt;ad&gt;, doluysa "&lt;ad&gt; (2)", ...</summary>
+    public static string ResolveSongFolder(string outputRoot, string baseName)
+    {
+        var safe = SanitizeFileName(baseName, 80);
+        var candidate = Path.Combine(outputRoot, safe);
+        var n = 2;
+        while (Directory.Exists(candidate) && Directory.EnumerateFileSystemEntries(candidate).Any())
+        {
+            candidate = Path.Combine(outputRoot, $"{safe} ({n})");
+            n++;
+            if (n > 9999) break;
+        }
+        return candidate;
+    }
+
+    // ---------------------------------------------------------------------
     // Durum, ilerleme ve checkpoint yardımcıları
     // ---------------------------------------------------------------------
 
-    private static void ReportServerStatus(SeparationStatus status, int index, ChainStep step, Action<PipelineProgress> onProgress)
+    private static void ReportServerStatus(SeparationStatus status, int index, ChainStep step, int stepCount, Action<PipelineProgress> onProgress)
     {
         var (fraction, message) = DescribeServerStatus(status, step);
-        onProgress(new PipelineProgress(index, StageRunState.Running, message, fraction, Overall(index, fraction)));
+        onProgress(new PipelineProgress(index, StageRunState.Running, message, fraction, Overall(index, fraction, stepCount)));
     }
 
     private static (double Fraction, string Message) DescribeServerStatus(SeparationStatus status, ChainStep step)
@@ -595,15 +832,21 @@ public sealed class PipelineRunner
     private static string FailureText(SeparationStatus status) =>
         string.IsNullOrWhiteSpace(status.Message) ? L.T("RunnerUnknownError") : status.Message.Trim();
 
-    private static double Overall(int index, double stageFraction) =>
-        Math.Clamp((index + Math.Clamp(stageFraction, 0, 1)) / Chain.Steps.Count, 0, 1);
+    private static double Overall(int index, double stageFraction, int stepCount) =>
+        Math.Clamp((index + Math.Clamp(stageFraction, 0, 1)) / Math.Max(1, stepCount), 0, 1);
 
     private static bool KeepHashOnError(MvsepApiException ex) => ex.Kind is
         ApiErrorKind.Network or ApiErrorKind.Timeout or ApiErrorKind.Server or ApiErrorKind.File or ApiErrorKind.Protocol;
 
     private static string ShortHash(string hash) => hash.Length <= 28 ? hash : hash[..28] + "…";
 
-    private SongCheckpoint LoadOrCreateCheckpoint(string fullInput, FileInfo inputInfo, string workDir, Action<string> onLog)
+    private SongCheckpoint LoadOrCreateCheckpoint(
+        string fullInput,
+        FileInfo inputInfo,
+        Preset preset,
+        string workDir,
+        string outputRoot,
+        Action<string> onLog)
     {
         var path = Path.Combine(workDir, "checkpoint.json");
         if (File.Exists(path))
@@ -611,13 +854,16 @@ public sealed class PipelineRunner
             try
             {
                 var cp = JsonSerializer.Deserialize<SongCheckpoint>(File.ReadAllText(path, Encoding.UTF8), CheckpointJson);
-                if (cp != null && cp.MatchesSource(inputInfo))
+                if (cp != null && cp.MatchesSource(inputInfo) && cp.MatchesPreset(preset) &&
+                    !string.IsNullOrEmpty(cp.SongFolder) && Directory.Exists(cp.SongFolder))
                 {
-                    cp.EnsureStages();
+                    var stepIds = SongCheckpoint.StepIds(preset);
+                    while (cp.Stages.Count < stepIds.Count)
+                        cp.Stages.Add(new StageCheckpoint { Id = stepIds[cp.Stages.Count] });
                     var done = cp.Stages.Count(s => s.State == StageRunState.Done);
                     var active = cp.Stages.FirstOrDefault(s => s.State == StageRunState.Running && !string.IsNullOrEmpty(s.Hash));
                     if (done > 0 || active != null)
-                        onLog(L.F("RunnerCheckpointFound", done, active != null ? L.F("RunnerCheckpointActive", active.Id) : ""));
+                        onLog(L.F("RunnerCheckpointFoundN", done, stepIds.Count, active != null ? L.F("RunnerCheckpointActive", active.Id) : ""));
                     return cp;
                 }
 
@@ -630,7 +876,8 @@ public sealed class PipelineRunner
         }
 
         ResetWorkDirectory(workDir);
-        var fresh = SongCheckpoint.Create(fullInput);
+        var fresh = SongCheckpoint.Create(fullInput, preset);
+        fresh.SongFolder = ResolveSongFolder(outputRoot, Path.GetFileNameWithoutExtension(fullInput));
         SaveCheckpoint(workDir, fresh);
         return fresh;
     }
@@ -647,26 +894,27 @@ public sealed class PipelineRunner
     private static void ResetWorkDirectory(string workDir)
     {
         TryDelete(Path.Combine(workDir, "checkpoint.json"));
-        foreach (var step in Chain.Steps)
-        {
-            TryDelete(Path.Combine(workDir, step.StageFile));
-            TryDelete(Path.Combine(workDir, step.StageFile + ".part"));
-        }
-        TryDelete(Path.Combine(workDir, "demucs-instrumental.wav"));
-        TryDelete(Path.Combine(workDir, "demucs-instrumental.wav.part"));
     }
 
-    public static bool IsValidWav(string? path)
+    public static bool IsValidAudio(string? path, string formatOrExtension)
     {
         try
         {
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
             var info = new FileInfo(path);
-            if (info.Length < 44) return false;
+            if (info.Length < 12) return false;
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             Span<byte> header = stackalloc byte[12];
             if (fs.Read(header) != 12) return false;
-            return header[0] == (byte)'R' && header[1] == (byte)'I' && header[2] == (byte)'F' && header[3] == (byte)'F' &&
+
+            var isFlac = string.Equals(formatOrExtension, ".flac", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(formatOrExtension, "flac", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(formatOrExtension, "2", StringComparison.OrdinalIgnoreCase);
+            if (isFlac)
+                return header[0] == (byte)'f' && header[1] == (byte)'L' && header[2] == (byte)'a' && header[3] == (byte)'C';
+
+            return info.Length >= 44 &&
+                   header[0] == (byte)'R' && header[1] == (byte)'I' && header[2] == (byte)'F' && header[3] == (byte)'F' &&
                    header[8] == (byte)'W' && header[9] == (byte)'A' && header[10] == (byte)'V' && header[11] == (byte)'E';
         }
         catch
@@ -675,7 +923,22 @@ public sealed class PipelineRunner
         }
     }
 
-    private static string SanitizeFileName(string name, int maxLength)
+    public static bool IsValidAudio(string? path, int outputFormat) =>
+        IsValidAudio(path, outputFormat == 2 ? ".flac" : ".wav");
+
+    public static bool IsValidWav(string? path) => IsValidAudio(path, ".wav");
+
+    private static string SafeExtension(SeparationFile file)
+    {
+        var fromDownload = Path.GetExtension(file.Download);
+        if (fromDownload.Equals(".flac", StringComparison.OrdinalIgnoreCase)) return ".flac";
+        if (fromDownload.Equals(".wav", StringComparison.OrdinalIgnoreCase)) return ".wav";
+        var fromUrl = Path.GetExtension(Uri.TryCreate(file.Url, UriKind.Absolute, out var u) ? u.LocalPath : "");
+        if (fromUrl.Equals(".flac", StringComparison.OrdinalIgnoreCase)) return ".flac";
+        return ".wav";
+    }
+
+    internal static string SanitizeFileName(string name, int maxLength)
     {
         var invalid = Path.GetInvalidFileNameChars();
         var sb = new StringBuilder(name.Length);
@@ -690,5 +953,11 @@ public sealed class PipelineRunner
     {
         try { if (File.Exists(path)) File.Delete(path); }
         catch { /* geçici dosya temizlenemedi */ }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
+        catch { /* geçici klasör temizlenemedi */ }
     }
 }

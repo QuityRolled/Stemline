@@ -80,6 +80,9 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
             </StackPanel>
+            <Button Classes="soft" Click="OpenPresets_Click" IsEnabled="{Binding CanEditPresets}"
+                    Content="{Binding Loc.PresetsButton}"
+                    ToolTip.Tip="{Binding Loc.PresetsTip}" />
             <Button Classes="soft" Click="OpenSettings_Click" IsEnabled="{Binding CanEditSettings}"
                     Content="{Binding Loc.SettingsButton}"
                     ToolTip.Tip="{Binding Loc.SettingsTip}" />
@@ -103,7 +106,7 @@
 
         <!-- İş zinciri görselleştirmesi -->
         <Border Grid.Row="2" Classes="panel" Padding="20,14,20,16">
-          <Grid RowDefinitions="Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <TextBlock Classes="section" Text="{Binding Loc.PipelineSection}" VerticalAlignment="Center" />
@@ -125,7 +128,54 @@
               </StackPanel>
             </Grid>
 
-            <Grid x:Name="PipelineArea" Grid.Row="1" Height="178" Margin="0,10,0,0" SizeChanged="PipelineArea_SizeChanged">
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
+              <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Loc.PresetBarLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7180a1" VerticalAlignment="Center" />
+                <ComboBox Width="330"
+                          ItemsSource="{Binding Presets}"
+                          SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+                          IsEnabled="{Binding CanEditPresets}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Name}" FontSize="12.5" />
+                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#7c89a8" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Loc.SlotsLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7180a1" VerticalAlignment="Center" Margin="0,0,2,0" />
+                <ItemsControl ItemsSource="{Binding Slots}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Click="Slot_Click"
+                              IsEnabled="{Binding $parent[Window].DataContext.CanEditPresets}"
+                              Background="{Binding Background}"
+                              BorderBrush="{Binding BorderBrush}"
+                              BorderThickness="1"
+                              CornerRadius="10"
+                              Padding="8,5"
+                              MinHeight="30"
+                              ToolTip.Tip="{Binding SlotTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                          <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="Bold" Foreground="#ffb27a" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Label}" FontSize="10.5" Foreground="#cbd5ee" VerticalAlignment="Center" MaxWidth="88" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Grid>
+
+            <Grid x:Name="PipelineArea" Grid.Row="2" Height="178" Margin="0,10,0,0" SizeChanged="PipelineArea_SizeChanged">
               <Canvas x:Name="ConnectorCanvas" IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
               <Grid RowDefinitions="Auto,26,Auto" ColumnDefinitions="1.05*,24,1*,24,1*,24,1*,24,1*">
                 <views:PipelineNodeView x:Name="SongNode" Grid.Row="0" Grid.Column="0" DataContext="{Binding SongNode}" />
@@ -370,6 +420,15 @@
               <TextBlock Grid.Column="2" Text="{Binding Loc.LanguageHint}" FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="0,0,0,4" />
             </Grid>
 
+            <Border Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="14" Padding="14,10" Margin="0,2,0,0">
+              <StackPanel Spacing="4">
+                <CheckBox IsChecked="{Binding DraftCleanTemps, Mode=TwoWay}"
+                          Content="{Binding Loc.CleanTempsLabel}"
+                          FontSize="12" FontWeight="SemiBold" Foreground="#cbd5ee" />
+                <TextBlock Text="{Binding Loc.CleanTempsHint}" FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
             <Border IsVisible="{Binding HasSettingsError}" Background="#3a1f2a" BorderBrush="#703246" BorderThickness="1" CornerRadius="12" Padding="12,9">
               <TextBlock Text="{Binding SettingsError}" Foreground="#ffb3c0" FontSize="12" TextWrapping="Wrap" />
             </Border>
@@ -456,6 +515,208 @@
             </Button>
           </StackPanel>
         </StackPanel>
+      </Border>
+
+      <!-- Preset yöneticisi -->
+      <Border IsVisible="{Binding IsPresetsOpen}"
+              Width="1160"
+              MaxHeight="860"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="#151c2e"
+              BorderBrush="#26314c"
+              BorderThickness="1"
+              CornerRadius="24"
+              Padding="28,22"
+              BoxShadow="0 24 70 0 #B3000000">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="3">
+              <TextBlock Text="{Binding Loc.PresetManagerTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
+              <TextBlock Text="{Binding Loc.PresetManagerSubtitle}" FontSize="12" Foreground="#8f9cbd" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="rowx" Content="×" Click="CloseOverlay_Click" VerticalAlignment="Top" ToolTip.Tip="{Binding Loc.Close}" />
+          </Grid>
+
+          <Grid Grid.Row="1" ColumnDefinitions="310,18,*">
+            <!-- Kayıtlı presetler -->
+            <Border Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="16" Padding="12">
+              <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                <TextBlock Classes="section" Text="{Binding Loc.PresetListTitle}" FontSize="10.5" Foreground="#9fb0d6" />
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding Presets}"
+                         SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Spacing="2" Margin="0,3">
+                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#ffb27a" />
+                        <TextBlock Text="{Binding StepsText}" FontSize="10.5" Foreground="#7c89a8" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="2" Spacing="6">
+                  <Button Classes="soft" Content="{Binding Loc.PresetNewDraft}" Click="NewPreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,6" MinHeight="32" FontSize="11.5" />
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                    <Button Classes="soft" Content="{Binding Loc.PresetCopy}" Click="CopyPreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" />
+                    <Button Grid.Column="1" Classes="soft" Content="{Binding Loc.PresetMoveUpBtn}" Click="MovePresetUp_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" />
+                    <Button Grid.Column="2" Classes="soft" Content="{Binding Loc.PresetMoveDownBtn}" Click="MovePresetDown_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                    <Button Classes="soft" Content="{Binding Loc.PresetExport}" Click="ExportPreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" />
+                    <Button Grid.Column="1" Classes="soft" Content="{Binding Loc.PresetImport}" Click="ImportPreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" />
+                  </Grid>
+                  <Button Classes="soft" Content="{Binding Loc.PresetDelete}" Click="DeletePreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" Foreground="#ffb3c0" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- Düzenleyici -->
+            <Border Grid.Column="2" Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="16" Padding="16">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="9">
+                  <TextBlock Classes="section" Text="{Binding Loc.PresetEditorTitle}" FontSize="10.5" Foreground="#9fb0d6" />
+                  <Grid ColumnDefinitions="*,12,180">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Loc.PresetNameLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="#cbd5ee" />
+                      <TextBox Text="{Binding DraftName, Mode=TwoWay}" Watermark="{Binding Loc.PresetNameWatermark}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="4">
+                      <TextBlock Text="{Binding Loc.PresetAssignSlot}" FontSize="11.5" FontWeight="SemiBold" Foreground="#cbd5ee" />
+                      <ComboBox ItemsSource="{Binding SlotChoices}" SelectedItem="{Binding SelectedSlotChoice, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding Label}" FontSize="12" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                  </Grid>
+
+                  <Border IsVisible="{Binding DraftIsMvsep}" Background="#1b2940" BorderBrush="#2f4770" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding DraftMvsepText}" FontSize="11.5" Foreground="#cbd5ee" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Loc.PresetMvsepImportHelp}" FontSize="10.5" Foreground="#8f9cbd" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+
+                  <StackPanel Spacing="6" IsVisible="{Binding ShowDraftSteps}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="section" Text="{Binding Loc.PresetStepsTitle}" FontSize="10.5" Foreground="#9fb0d6" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Loc.PresetStepsHint}" FontSize="10.5" Foreground="#7180a1" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Text="{Binding Loc.PresetNoSteps}" IsVisible="{Binding HasNoDraftSteps}" FontSize="11.5" Foreground="#8390b0" />
+                    <ItemsControl ItemsSource="{Binding DraftSteps}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Background="#151e30" BorderBrush="#222d47" BorderThickness="1" CornerRadius="12" Padding="10,7" Margin="0,0,0,5">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                              <TextBlock Text="{Binding Number}" FontSize="11.5" FontWeight="Bold" Foreground="#ffb27a" VerticalAlignment="Center" Margin="0,0,10,0" />
+                              <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#8390b0" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <Button Classes="quiet" Content="↑" Click="MoveStepUp_Click" Padding="7,4" MinHeight="26" ToolTip.Tip="{Binding $parent[Window].DataContext.Loc.PresetMoveUp}" />
+                                <Button Classes="quiet" Content="↓" Click="MoveStepDown_Click" Padding="7,4" MinHeight="26" ToolTip.Tip="{Binding $parent[Window].DataContext.Loc.PresetMoveDown}" />
+                                <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.PresetRemoveStep}" Click="RemoveStep_Click" Padding="8,4" MinHeight="26" FontSize="10.5" />
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+
+                  <Border IsVisible="{Binding ShowDraftStepEditor}" Background="#131b2c" BorderBrush="#222d47" BorderThickness="1" CornerRadius="14" Padding="12,10">
+                    <StackPanel Spacing="7">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="section" Text="{Binding Loc.PresetAddStepTitle}" FontSize="10.5" Foreground="#9fb0d6" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding CatalogStatus}" FontSize="10" Foreground="#7c89a8" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CatalogStatus}" />
+                          <Button Classes="quiet" Content="{Binding CatalogButtonText}" Click="RefreshCatalog_Click" IsEnabled="{Binding CanRefreshCatalog}" Padding="8,3" MinHeight="24" FontSize="10.5" />
+                        </StackPanel>
+                      </Grid>
+                      <Grid ColumnDefinitions="170,10,*,10,150" ColumnSpacing="0">
+                        <StackPanel Spacing="4">
+                          <TextBlock Text="{Binding Loc.PresetGroupLabel}" FontSize="11" Foreground="#98a4c2" />
+                          <ComboBox ItemsSource="{Binding CatalogGroups}" SelectedItem="{Binding SelectedGroup, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Label}" FontSize="12" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4">
+                          <TextBlock Text="{Binding Loc.PresetModelLabel}" FontSize="11" Foreground="#98a4c2" />
+                          <ComboBox ItemsSource="{Binding FilteredModels}" SelectedItem="{Binding SelectedModel, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Name}" FontSize="12" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Spacing="4">
+                          <TextBlock Text="{Binding Loc.PresetOutputFormatLabel}" FontSize="11" Foreground="#98a4c2" />
+                          <ComboBox ItemsSource="{Binding StepFormats}" SelectedItem="{Binding SelectedStepFormat, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                              <DataTemplate>
+                                <TextBlock Text="{Binding Label}" FontSize="12" />
+                              </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                          </ComboBox>
+                        </StackPanel>
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding OptionFields}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <StackPanel Spacing="3" MinWidth="200">
+                              <TextBlock Text="{Binding Label}" FontSize="10.5" Foreground="#98a4c2" />
+                              <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}" IsVisible="{Binding !IsFreeText}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                  <DataTemplate>
+                                    <TextBlock Text="{Binding Label}" FontSize="11.5" />
+                                  </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                              </ComboBox>
+                              <TextBox Text="{Binding FreeText, Mode=TwoWay}" IsVisible="{Binding IsFreeText}" FontSize="11.5" MinWidth="200" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <Button Classes="soft" Content="{Binding Loc.PresetAddStep}" Click="AddStep_Click" HorizontalAlignment="Left" Padding="14,6" MinHeight="32" FontSize="11.5" />
+                    </StackPanel>
+                  </Border>
+
+                  <Border IsVisible="{Binding HasPresetError}" Background="#3a1f2a" BorderBrush="#703246" BorderThickness="1" CornerRadius="12" Padding="12,8">
+                    <TextBlock Text="{Binding PresetError}" Foreground="#ffb3c0" FontSize="11.5" TextWrapping="Wrap" />
+                  </Border>
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
+          </Grid>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding Loc.PresetMvsepImportHelp}" FontSize="10" Foreground="#6f7d9e" TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+              <Button Classes="soft" Content="{Binding Loc.PresetSaveNew}" Click="SaveNewPreset_Click" MinHeight="40" Padding="18,8" />
+              <Button Classes="primary" Click="SavePresetChanges_Click" MinHeight="40" Padding="22,8">
+                <TextBlock Text="{Binding Loc.PresetSaveChanges}" Foreground="#20141d" FontWeight="Bold" FontSize="12.5" />
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Grid>
       </Border>
     </Grid>
   </Grid>

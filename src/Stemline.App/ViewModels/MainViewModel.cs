@@ -46,13 +46,15 @@ public sealed class ServerTestRow
 }
 
 /// <summary>Ana pencerenin tüm durumu ve komutları.</summary>
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
     private static readonly IBrush MutedBrush = new SolidColorBrush(Color.Parse("#98a4c2"));
     private static readonly IBrush WarningTextBrush = new SolidColorBrush(Color.Parse("#ffc08f"));
     private static readonly IBrush SuccessTextBrush = new SolidColorBrush(Color.Parse("#7ee8c1"));
 
     private readonly SettingsStore _settingsStore;
+    private readonly PresetStore _presetStore;
+    private readonly Func<CancellationToken, Task<CatalogResult>> _catalogLoader;
     private readonly IMvsepApi _api;
     private readonly PipelineRunner _runner;
     private readonly StringBuilder _log = new();
@@ -82,6 +84,7 @@ public sealed class MainViewModel : ObservableObject
     private ServerRegion? _draftServer;
     private decimal? _draftTimeout;
     private string _draftOutputFolder = "";
+    private bool _draftCleanTemps;
     private string _settingsError = "";
     private string _pathDialogText = "";
     private string _pathDialogError = "";
@@ -89,12 +92,21 @@ public sealed class MainViewModel : ObservableObject
     private string _testKeyStatus = "";
     private bool _testKeyOk;
 
-    public MainViewModel(SettingsStore settingsStore, IMvsepApi api, PipelineRunner runner, Func<string, string?>? readEnvironment = null)
+    public MainViewModel(
+        SettingsStore settingsStore,
+        IMvsepApi api,
+        PipelineRunner runner,
+        Func<string, string?>? readEnvironment = null,
+        PresetStore? presetStore = null,
+        Func<CancellationToken, Task<CatalogResult>>? catalogLoader = null)
     {
         _settingsStore = settingsStore;
+        _presetStore = presetStore ?? new PresetStore(settingsStore.DirectoryPath, "presets.json");
+        _catalogLoader = catalogLoader ?? (ct => ModelCatalog.LoadAsync(null, null, ct));
         _api = api;
         _runner = runner;
         _readEnvironment = readEnvironment ?? Environment.GetEnvironmentVariable;
+        InitializePresetState();
         _settings.Normalize();
         _selectedServer = Servers[0];
         _selectedLanguage = Languages[0];
@@ -173,8 +185,8 @@ public sealed class MainViewModel : ObservableObject
         foreach (var song in Songs) song.RefreshLocalization();
 
         var serverId = _selectedServer.Id;
-        Servers.Clear();
-        foreach (var region in ServerRegion.All) Servers.Add(region);
+        for (var i = 0; i < ServerRegion.All.Count && i < Servers.Count; i++) 
+            Servers[i] = new ServerRegion(ServerRegion.All[i].Id, ServerRegion.All[i].BaseUrl, ServerRegion.All[i].Deprecated);
         _selectedServer = Servers.First(s => s.Id == serverId);
         if (_draftServer != null) _draftServer = Servers.First(s => s.Id == _draftServer.Id);
         OnPropertyChanged(nameof(SelectedServer));
@@ -195,6 +207,7 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PrimaryButtonText));
         OnPropertyChanged(nameof(SongCountText));
         OnPropertyChanged(nameof(SummaryText));
+        RefreshPresetLocalization();
         UpdatePipeline();
     }
 
@@ -227,7 +240,9 @@ public sealed class MainViewModel : ObservableObject
         else
             AppendLog(_apiKey.HasKey ? L.T("LogKeySettings") : L.T("LogKeyMissing"));
         AppendLog(L.F("LogOutputFolder", _settings.OutputFolder));
+        AppendLog(L.T("LogOutputFolderLayout"));
         AppendLog(L.T("LogChain"));
+        LoadPresetLibraryOnStartup();
 
         if (!_apiKey.HasKey)
             ShowInfo(L.T("InfoNoKey"), InfoKind.Warning);
@@ -235,6 +250,14 @@ public sealed class MainViewModel : ObservableObject
         UpdatePipeline();
         NotifyQueueState();
         return Task.CompletedTask;
+    }
+
+    /// <summary>ItemsSource yüklendikten sonra Seçili Sunucu listesini yeniden bağlar.</summary>
+    public void RefreshBindingHints()
+    {
+        OnPropertyChanged(nameof(SelectedServer));
+        OnPropertyChanged(nameof(DraftServer));
+        OnPropertyChanged(nameof(SelectedLanguage));
     }
 
     public ServerRegion SelectedServer
@@ -370,6 +393,7 @@ public sealed class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(IsNotRunning));
             OnPropertyChanged(nameof(CanManageSongs));
             OnPropertyChanged(nameof(CanEditSettings));
+            OnPropertyChanged(nameof(CanEditPresets));
             foreach (var song in Songs) song.CanEdit = !value;
             NotifyQueueState();
         }
@@ -657,6 +681,12 @@ public sealed class MainViewModel : ObservableObject
         set => SetProperty(ref _draftOutputFolder, value ?? "");
     }
 
+    public bool DraftCleanTemps
+    {
+        get => _draftCleanTemps;
+        set => SetProperty(ref _draftCleanTemps, value);
+    }
+
     public string ExistingKeyHint => L.T(_apiKey.IsFromSecret
         ? "HintKeySecret"
         : string.IsNullOrEmpty(_settings.ApiKey) ? "HintNoKey" : "HintHasKey");
@@ -726,6 +756,7 @@ public sealed class MainViewModel : ObservableObject
         DraftServer = _selectedServer;
         DraftTimeout = _settings.TimeoutSeconds;
         DraftOutputFolder = _settings.OutputFolder;
+        DraftCleanTemps = _settings.CleanTempsAfterRun;
         IsApiKeyRevealed = false;
         OnPropertyChanged(nameof(ExistingKeyHint));
         SettingsError = "";
@@ -735,6 +766,7 @@ public sealed class MainViewModel : ObservableObject
         _testKeyOk = false;
         OnPropertyChanged(nameof(HasTestResults));
         IsPathOpen = false;
+        IsPresetsOpen = false;
         IsSettingsOpen = true;
         IsOverlayOpen = true;
         if (runTest) _ = TestConnectionsAsync();
@@ -750,6 +782,7 @@ public sealed class MainViewModel : ObservableObject
         PathDialogText = prefill ?? "";
         PathDialogError = "";
         IsSettingsOpen = false;
+        IsPresetsOpen = false;
         IsPathOpen = true;
         IsOverlayOpen = true;
     }
@@ -760,6 +793,7 @@ public sealed class MainViewModel : ObservableObject
         IsOverlayOpen = false;
         IsSettingsOpen = false;
         IsPathOpen = false;
+        IsPresetsOpen = false;
         SettingsError = "";
         PathDialogError = "";
     }
@@ -807,6 +841,7 @@ public sealed class MainViewModel : ObservableObject
             TimeoutSeconds = timeout,
             OutputFolder = folder,
             Language = _selectedLanguage.Code,
+            CleanTempsAfterRun = DraftCleanTemps,
         };
         updated.Normalize();
 
@@ -1007,9 +1042,12 @@ public sealed class MainViewModel : ObservableObject
         var ct = _runCts.Token;
         var queue = Songs.Where(s => s.Status != SongRunState.Done).ToList();
 
+        var activePreset = SelectedPreset?.Preset ?? Preset.Default;
+        snapshot.CleanTempsAfterRun = _settings.CleanTempsAfterRun;
         IsRunning = true;
         AppendLog("————————————————————————————————————————");
         AppendLog(L.F("LogQueueStarted", queue.Count, snapshot.Server.Name, snapshot.TimeoutSeconds));
+        AppendLog(L.F("RunnerPresetActive", activePreset.Name));
 
         var cancelledByUser = false;
         var authFailed = false;
@@ -1020,6 +1058,9 @@ public sealed class MainViewModel : ObservableObject
             {
                 ct.ThrowIfCancellationRequested();
 
+                song.ConfigureSteps(activePreset.IsMvsepPreset
+                    ? [L.T("PresetsButton") + " #" + activePreset.MvsepPresetId]
+                    : activePreset.Steps.Select(s => string.IsNullOrWhiteSpace(s.ModelName) ? $"Model {s.ModelId}" : s.ModelName).ToList());
                 song.SetRunning();
                 SelectedSong = song;
                 UpdatePipeline();
@@ -1030,6 +1071,7 @@ public sealed class MainViewModel : ObservableObject
                     var result = await _runner.RunAsync(
                         song.InputPath,
                         snapshot,
+                        activePreset,
                         progress => Dispatcher.UIThread.Post(() =>
                         {
                             song.ApplyProgress(progress);
@@ -1038,7 +1080,8 @@ public sealed class MainViewModel : ObservableObject
                         line => Dispatcher.UIThread.Post(() => AppendLog(line)),
                         ct);
 
-                    song.SetDone(result.VocalPath!, result.InstrumentalPath!);
+                    song.MarkAllStagesDone();
+                    song.SetDone(result.VocalPath!, result.InstrumentalPath);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
@@ -1155,9 +1198,11 @@ public sealed class MainViewModel : ObservableObject
                 _ => NodeState.Idle,
             };
 
-        DemucsNode.State = StageNodeState(song, 0, "demucs");
-        DeEffectNode.State = StageNodeState(song, 1, "deeffect");
-        CleanNode.State = StageNodeState(song, 2, "clean");
+        var lastIndex = Math.Max(0, _activeStageIds.Count - 1);
+        var lastId = _activeStageIds.Count > 0 ? _activeStageIds[lastIndex] : "clean";
+        DemucsNode.State = StageNodeState(song, 0, _activeStageIds.Count > 0 ? _activeStageIds[0] : "demucs");
+        DeEffectNode.State = StageNodeState(song, 1, _activeStageIds.Count > 1 ? _activeStageIds[1] : "deeffect");
+        CleanNode.State = StageNodeState(song, lastIndex, lastId);
 
         if (song == null)
         {
@@ -1169,19 +1214,20 @@ public sealed class MainViewModel : ObservableObject
             VocalNode.State = song.Status switch
             {
                 SongRunState.Done => NodeState.Done,
-                SongRunState.Error when song.ErrorStageId == "clean" => NodeState.Error,
-                SongRunState.Running when song.StageStates[2] == StageRunState.Done => NodeState.Active,
-                SongRunState.Running when song.StageStates[2] == StageRunState.Running && song.ProgressPercent >= 93 => NodeState.Active,
+                SongRunState.Error when song.ErrorStageId == lastId => NodeState.Error,
+                SongRunState.Running when song.StageStates[lastIndex] == StageRunState.Done => NodeState.Active,
+                SongRunState.Running when song.StageStates[lastIndex] == StageRunState.Running && song.ProgressPercent >= 93 => NodeState.Active,
                 _ => NodeState.Idle,
             };
 
             var first = song.StageStates[0];
+            var firstId = _activeStageIds.Count > 0 ? _activeStageIds[0] : "demucs";
             InstrumentalNode.State = first switch
             {
                 StageRunState.Done => NodeState.Done,
                 StageRunState.Running => NodeState.Active,
                 StageRunState.Failed => NodeState.Error,
-                _ => song.Status == SongRunState.Error && song.ErrorStageId == "demucs" ? NodeState.Error : NodeState.Idle,
+                _ => song.Status == SongRunState.Error && song.ErrorStageId == firstId ? NodeState.Error : NodeState.Idle,
             };
         }
 
@@ -1191,7 +1237,7 @@ public sealed class MainViewModel : ObservableObject
     private static NodeState StageNodeState(SongItemViewModel? song, int stageIndex, string stageId)
     {
         if (song == null) return NodeState.Idle;
-        var state = song.StageStates[stageIndex];
+        var state = song.StageStates[Math.Clamp(stageIndex, 0, song.StageStates.Length - 1)];
         if (state == StageRunState.Done) return NodeState.Done;
         if (state == StageRunState.Running) return NodeState.Active;
         if (state == StageRunState.Failed) return NodeState.Error;
@@ -1199,17 +1245,15 @@ public sealed class MainViewModel : ObservableObject
         return NodeState.Idle;
     }
 
-    private static int StageIndex(string? stageId)
+    private int StageIndex(string? stageId)
     {
         if (string.IsNullOrEmpty(stageId)) return -1;
-        for (var i = 0; i < Chain.Steps.Count; i++)
-            if (Chain.Steps[i].Id == stageId) return i;
-        return -1;
+        return _activeStageIds.IndexOf(stageId);
     }
 
     private static int FirstRunningStageIndex(SongItemViewModel song)
     {
-        for (var i = 0; i < song.StageStates.Length; i++)
+        for (var i = 0; i < song.StageCount; i++)
             if (song.StageStates[i] == StageRunState.Running) return i;
         return -1;
     }

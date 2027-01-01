@@ -60,6 +60,7 @@ public partial class MainWindow : Window
         if (Vm != null) _ = Vm.InitializeAsync();
         Dispatcher.UIThread.Post(() =>
         {
+            Vm?.RefreshBindingHints();
             DrawConnectors();
             ScrollLogToEnd();
         }, DispatcherPriority.Loaded);
@@ -464,6 +465,105 @@ public partial class MainWindow : Window
     }
 
     private void ClearLog_Click(object? sender, RoutedEventArgs e) => Vm?.ClearLog();
+
+    // ------------------------------------------------------------------
+    // Presetler ve hızlı slotlar
+    // ------------------------------------------------------------------
+
+    private void OpenPresets_Click(object? sender, RoutedEventArgs e) => Vm?.OpenPresets();
+
+    private void RefreshCatalog_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm != null) _ = Vm.LoadCatalogAsync(true);
+    }
+
+    private void NewPreset_Click(object? sender, RoutedEventArgs e) => Vm?.NewPresetDraft();
+
+    private void CopyPreset_Click(object? sender, RoutedEventArgs e) => Vm?.CopySelectedPreset();
+
+    private void DeletePreset_Click(object? sender, RoutedEventArgs e) => Vm?.DeleteSelectedPreset();
+
+    private void MovePresetUp_Click(object? sender, RoutedEventArgs e) => Vm?.MoveSelectedPreset(-1);
+
+    private void MovePresetDown_Click(object? sender, RoutedEventArgs e) => Vm?.MoveSelectedPreset(1);
+
+    private void AddStep_Click(object? sender, RoutedEventArgs e) => Vm?.AddDraftStep();
+
+    private void RemoveStep_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm != null && sender is Control control && control.DataContext is StepRowViewModel row)
+            Vm.RemoveDraftStep(row.Index);
+    }
+
+    private void MoveStepUp_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm != null && sender is Control control && control.DataContext is StepRowViewModel row)
+            Vm.MoveDraftStep(row.Index, -1);
+    }
+
+    private void MoveStepDown_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm != null && sender is Control control && control.DataContext is StepRowViewModel row)
+            Vm.MoveDraftStep(row.Index, 1);
+    }
+
+    private void SaveNewPreset_Click(object? sender, RoutedEventArgs e) => Vm?.SaveDraftAsNew();
+
+    private void SavePresetChanges_Click(object? sender, RoutedEventArgs e) => Vm?.SaveDraftChanges();
+
+    private async void ExportPreset_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm?.SelectedPreset == null) return;
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = L.T("PresetExportTitle"),
+                SuggestedFileName = SafeFileName(Vm.SelectedPreset.Name) + ".stemline-preset.json",
+                DefaultExtension = "json",
+                FileTypeChoices = [new FilePickerFileType(L.T("PresetFileFilter")) { Patterns = ["*.json"] }],
+            });
+            var path = file?.TryGetLocalPath();
+            if (!string.IsNullOrWhiteSpace(path)) Vm.ExportSelectedPreset(path!);
+        }
+        catch (Exception ex)
+        {
+            Vm.AppendLog(L.F("PresetExportFailed", ex.Message));
+        }
+    }
+
+    private async void ImportPreset_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm == null) return;
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = L.T("PresetImportTitle"),
+                AllowMultiple = false,
+                FileTypeFilter = [new FilePickerFileType(L.T("PresetFileFilter")) { Patterns = ["*.json", "*.txt"] }, FilePickerFileTypes.All],
+            });
+            var path = files.FirstOrDefault()?.TryGetLocalPath();
+            if (!string.IsNullOrWhiteSpace(path)) Vm.ImportPresetFromFile(path!);
+        }
+        catch (Exception ex)
+        {
+            Vm.AppendLog(L.F("PresetImportFailed", ex.Message));
+        }
+    }
+
+    private async void Slot_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm == null || sender is not Control control || control.DataContext is not SlotViewModel slot) return;
+        await Vm.TriggerSlotAsync(slot.Index);
+    }
+
+    private static string SafeFileName(string name)
+    {
+        foreach (var ch in Path.GetInvalidFileNameChars()) name = name.Replace(ch, '_');
+        name = name.Trim().TrimEnd('.');
+        return name.Length == 0 ? "preset" : name.Length > 80 ? name[..80] : name;
+    }
 
     private void Window_KeyDown(object? sender, KeyEventArgs e)
     {

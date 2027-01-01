@@ -19,6 +19,9 @@ public sealed class AppSettings
     /// <summary>Dil kodu: "en" (varsayılan) veya "tr".</summary>
     public string Language { get; set; } = "en";
 
+    /// <summary>Başarılı işten sonra şarkı klasöründeki temps klasörünü sil.</summary>
+    public bool CleanTempsAfterRun { get; set; }
+
     [JsonIgnore]
     public ServerRegion Server => ServerRegion.Get(ServerId);
 
@@ -40,6 +43,7 @@ public sealed class AppSettings
         TimeoutSeconds = TimeoutSeconds,
         OutputFolder = OutputFolder,
         Language = Language,
+        CleanTempsAfterRun = CleanTempsAfterRun,
     };
 }
 
@@ -85,6 +89,7 @@ public sealed class SettingsStore
     private readonly bool _useDpapi;
 
     public string FilePath => _filePath;
+    public string DirectoryPath => _directory;
 
     public SettingsStore(string? directory = null, bool useDpapi = true, string? legacyDirectory = null)
     {
@@ -117,6 +122,7 @@ public sealed class SettingsStore
                 TimeoutSeconds = dto.TimeoutSeconds ?? AppSettings.DefaultTimeoutSeconds,
                 OutputFolder = dto.OutputFolder ?? "",
                 Language = L.FromCode(dto.Language) == AppLanguage.Turkish ? "tr" : "en",
+                CleanTempsAfterRun = dto.CleanTempsAfterRun ?? false,
             };
             settings.Normalize();
             return settings;
@@ -170,6 +176,7 @@ public sealed class SettingsStore
                 TimeoutSeconds = settings.TimeoutSeconds,
                 OutputFolder = settings.OutputFolder,
                 Language = settings.Language,
+                CleanTempsAfterRun = settings.CleanTempsAfterRun,
             };
             var json = JsonSerializer.Serialize(dto, JsonOptions);
             var tmp = _filePath + ".tmp";
@@ -232,5 +239,6 @@ public sealed class SettingsStore
         public int? TimeoutSeconds { get; set; }
         public string? OutputFolder { get; set; }
         public string? Language { get; set; }
+        public bool? CleanTempsAfterRun { get; set; }
     }
 }

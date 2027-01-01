@@ -51,7 +51,7 @@ public sealed class MvsepApiClient : IMvsepApi
         if (_http.Timeout != Timeout.InfiniteTimeSpan)
             _http.Timeout = Timeout.InfiniteTimeSpan;
         if (!_http.DefaultRequestHeaders.UserAgent.Any())
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("Stemline/1.1 (Windows desktop)");
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("Stemline/1.2 (Windows desktop)");
 
         _pollInterval = pollInterval ?? TimeSpan.FromSeconds(5);
         _delay = delay ?? ((d, c) => Task.Delay(d, c));
@@ -135,7 +135,9 @@ public sealed class MvsepApiClient : IMvsepApi
         var fileName = Path.GetFileName(request.InputPath);
         var safeFileName = fileName.Replace("\"", "'");
         var step = request.Step;
-        var logDetails = L.F("ApiLogFile", fileName, step.ParametersText);
+        var logDetails = request.PresetId.HasValue
+            ? L.F("ApiLogFile", fileName, $"preset_id={request.PresetId.Value}")
+            : L.F("ApiLogFile", fileName, step.ParametersText);
 
         return SendWithRetryAsync(
             "POST", region, "/separation/create", options, log, ct,
@@ -147,10 +149,18 @@ public sealed class MvsepApiClient : IMvsepApi
                 audio.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
                 form.Add(audio, "audiofile", safeFileName);
                 form.Add(new StringContent(apiKey), "api_token");
-                form.Add(new StringContent(step.SepType.ToString(CultureInfo.InvariantCulture)), "sep_type");
-                form.Add(new StringContent(Chain.OutputFormatWav16.ToString(CultureInfo.InvariantCulture)), "output_format");
-                foreach (var (key, value) in step.AddOptions)
-                    form.Add(new StringContent(value), key);
+                if (request.PresetId.HasValue)
+                {
+                    // MVSep belgelendiği gibi preset_id verilince sep_type, add_opt ve output_format yok sayılır.
+                    form.Add(new StringContent(request.PresetId.Value.ToString(CultureInfo.InvariantCulture)), "preset_id");
+                }
+                else
+                {
+                    form.Add(new StringContent(step.SepType.ToString(CultureInfo.InvariantCulture)), "sep_type");
+                    form.Add(new StringContent(step.OutputFormat.ToString(CultureInfo.InvariantCulture)), "output_format");
+                    foreach (var (key, value) in step.AddOptions)
+                        form.Add(new StringContent(value), key);
+                }
                 form.Add(new StringContent("0"), "is_demo");
                 return new HttpRequestMessage(HttpMethod.Post, $"{region.BaseUrl}/separation/create") { Content = form };
             },

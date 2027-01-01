@@ -1,0 +1,133 @@
+# Stemline — kurulum ve kullanım dokümanı
+
+Stemline taşınabilir bir Windows 10/11 masaüstü uygulamasıdır. MVSep API'sini kullanarak MVSep'in canlı model listesinden kurduğunuz zincirlerle şarkıları ayırır.
+
+## 1. Kurulum
+
+1. [En son sürüm](https://github.com/QuityRolled/Stemline/releases/latest) sayfasından `Stemline.exe` dosyasını indirin.
+2. Tek exe dosyasını istediğiniz yere koyun (örneğin `C:\Araçlar\Stemline\Stemline.exe`). Kurulum ve .NET çalışma zamanı gerekmez.
+3. Çift tıklayarak açın. Windows SmartScreen imzasız uygulama uyarısı verirse **Daha fazla bilgi → Yine de çalıştır** seçin.
+4. Yönetici izni gerekmez. Ayarlar ve presetler kullanıcı başına `%APPDATA%\Stemline\` altında tutulur.
+
+## 2. API anahtarı
+
+MVSep hesabınızdan anahtar alın: <https://mvsep.com/en/user-api>.
+
+### Yol A — ortam değişkeni (önerilen)
+
+`MVSEP_API_KEY` adlı kullanıcı ortam değişkenini tanımlayıp Stemline'ı yeniden başlatın:
+
+- Windows Ayarlar → Sistem → Hakkında → Gelişmiş sistem ayarları → Ortam Değişkenleri → Kullanıcı değişkenleri → **Yeni**.
+- Değişken adı: `MVSEP_API_KEY`
+- Değişken değeri: anahtarınız.
+
+Değişken tanımlıyken uygulama **Anahtar Secret'tan okundu** durumunu gösterir, Ayarlar'daki anahtar alanı kilitlenir ve anahtar ayarlar dosyasına, loglara veya presetlere hiçbir zaman yazılmaz. Anahtarı değiştirmek için ortam değişkenini değiştirip uygulamayı yeniden başlatın.
+
+PowerShell (geçerli kullanıcı, kalıcı):
+
+```powershell
+[Environment]::SetEnvironmentVariable('MVSEP_API_KEY', '<anahtarınız>', 'User')
+```
+
+Anahtar değerini bir dosyaya, betiğe, paylaştığınız komut satırına veya depoya yazmayın. Yalnızca kendi ortamınızda tanımlayın.
+
+### Yol B — Ayarlar
+
+1. **Ayarlar** düğmesini açın.
+2. Anahtarı **MVSep API anahtarı** alanına yapıştırın.
+3. **Kaydet**'e basın, ardından **Bağlantıyı test et** ile doğrulayın.
+
+Anahtar `%APPDATA%\Stemline\settings.json` içinde, Windows DPAPI ile geçerli kullanıcıya şifrelenmiş olarak saklanır.
+
+Eski bir `MVSepZinciri` kurulumu varsa `%APPDATA%\MVSepZinciri\settings.json` ilk açılışta `%APPDATA%\Stemline\settings.json` konumuna taşınır; kayıtlı anahtar korunur.
+
+## 3. İlk açılış
+
+1. **Sunucu:** varsayılan **Global** (otomatik yönlendirme). Bağlantı testi tüm MVSep bölgelerini dener.
+2. **Zaman aşımı:** istek başına varsayılan 60 saniye; yeniden denemeler 2, 4 ve 8 saniye bekler (toplam 4 deneme).
+3. **Çıktı klasörü:** varsayılan `Müzik\Stemline`; **⋯ → Çıktı klasörünü değiştir…** veya Ayarlar'dan değiştirin.
+4. **Dil:** Ayarlar'dan English (varsayılan) veya Türkçe.
+5. **Başarılı işten sonra temps klasörünü temizle:** varsayılan kapalı. Ara adım dosyalarını saklamak istemiyorsanız açın.
+
+## 4. Şarkı ayırma
+
+1. **Şarkı ekle**'ye basın, dosyaları pencereye sürükleyin veya **⋯ → Dosya yolu yapıştır** kullanın.
+   Desteklenen biçimler: MP3, WAV, FLAC, OGG, WEBM, M4A, AAC, MP4.
+2. **PRESET** listesinden bir preset seçin veya **HIZLI SLOTLAR 1–9** içinden birine tıklayın (dolu slot preseti seçip başlatır; boş slot seçili preseti atar).
+3. **Ayrımı başlat**'a basın. Şarkılar sırayla işlenir; ilerleme ve ham log gösterilir.
+4. Bir şarkı hatayla durursa nedeni giderin (ağ, anahtar, kredi) ve **Kaldığın yerden devam et**'e basın. Tamamlanan adımlar yeniden kullanılır, yarım kalan MVSep işi kayıtlı hash ile yeniden sorgulanır.
+
+## 5. Çıktı klasörü düzeni
+
+```
+<çıktı kökü>\
+  <şarkı adı>\
+    Vocal.<wav|flac>
+    Instrumental.<wav|flac>
+    temps\
+      01 - <model adı>.<wav|flac>
+      01 - <model adı> (instrumental).<wav|flac>
+      02 - <model adı>.<wav|flac>
+      ...
+```
+
+- Her adım ara dosyasını `temps\` içine adım sırasına göre numaralandırarak yazar.
+- Final `Vocal` (son adımın çıktısı) ve `Instrumental` (ilk model instrumental döndürdüyse ilk adımın instrumental çıktısı) şarkı klasörüne, `temps\` dışına yazılır.
+- `<şarkı adı>` klasörü zaten varsa ve boş değilse `(2)`, `(3)`… kullanılır — hiçbir şeyin üzerine yazılmaz.
+- Çıktı biçimi her adımın ayarına göre belirlenir: WAV 16-bit (`output_format=1`) veya FLAC 16-bit (`output_format=2`). Final dosyanın uzantısı onu üreten adımın biçimidir.
+- Eski düz çıktılar (`<çıktı kökü>\<şarkı adı> - Vocal.wav` vb.) korunur, dokunulmaz.
+
+## 6. Presetler
+
+Üst çubuktaki **Presetler** düğmesini açın.
+
+### Model listesi
+
+- Uygulama MVSep'in canlı listesinin tamamını yükler (`GET /api/app/algorithms?scopes=single_upload,no_upload,matchering_upload`, token gerekmez). "Adım ekle" kutusunun üstündeki durum satırı listenin canlı, önbellekten veya dahili kısa listeden geldiğini söyler.
+- **Grup** ile kategoriye göre filtreleyin, **Model** ile modeli seçin.
+- Model seçenekleri (add_opt1/2/3+) açılır liste olur; sabit seçenek yoksa metin kutusu gösterilir.
+- **Modelleri yenile** canlı listeyi yeniden çeker. İstek başarısız olursa uygulama `%LOCALAPPDATA%\Stemline\models-cache.json` önbelleğine, o da yoksa dahili kısa listeye düşer ve durum satırında bunu belirtir.
+
+### Kurma ve kaydetme
+
+1. **Yeni preset**'e basın.
+2. Preset adını girin.
+3. Grup, Model, seçenekler ve **Çıktı biçimi** seçip **Adım ekle**'ye basın. Her adım için tekrarlayın; ↑ / ↓ / Kaldır ile düzenleyin.
+4. Tek tıkla kullanmak için **Slota ata** listesinden bir hızlı slot seçin.
+5. Yeni preset için **Yeni kaydet**, seçili preseti güncellemek (adını değiştirmek dahil) için **Değişiklikleri kaydet**'e basın.
+
+1. adım giriş şarkısını alır. Sonraki her adım önceki adımın ana çıktısını girdi alır. İlk adım normalde vokal ve instrumental üreten bir model olmalıdır (örneğin Demucs4 HT veya bir Ensemble).
+
+### Yönetim
+
+- **Kopyala** seçili preseti çoğaltır.
+- **Sil** preseti kaldırır (son kalan preset silinemez).
+- **Yukarı taşı / Aşağı taşı** sırayı değiştirir.
+- **JSON dışa aktar** paylaşılabilir bir `stemline-preset` dosyası yazar.
+- **JSON / MVSep bağlantısı içe aktar** Stemline preset JSON'u, MVSep preset bağlantısı (`https://mvsep.com/presets?load=ID`) veya `{"preset_id": ID}` kabul eder.
+- Presetler ve slot atamaları `%APPDATA%\Stemline\presets.json` içinde saklanır.
+
+### İçe aktarma hataları
+
+Bozuk veya eksik dosyada pencerede anlaşılır bir mesaj gösterilir: boş dosya, geçersiz JSON, adım yok, geçersiz adım/model kimliği veya desteklenmeyen preset biçimi. Adım alanları için kabul edilen diğer adlar: `modelId` / `model_id` / `sep_type`, `modelName` / `model_name` / `name`, `outputFormat` / `output_format` ve `options` içinde ya da adımın üst düzeyinde `add_opt1…`.
+
+### MVSep preset uyumluluğu
+
+- **MVSep hesabınızda `preset_id` ile çalışır:** bir bağlantı veya `{"preset_id": ID}` içe aktarın. Presetin yerel adımları yoktur; çalıştırılırken Stemline ses dosyasıyla `preset_id` gönderir ve her Output düğümünü şarkı klasörüne kaydeder. MVSep hesabınızdaki kayıtlı preset ve o hesabın kredisi kullanılır.
+- **MVSep web preset dışa aktarma dosyaları çözümlenmez.** MVSep'in preset editörü (`mvsep.com/presets`) giriş yapmış MVSep hesabı ister ve dışa/içe aktarma dosya biçimi herkese açık belgelenmemiştir. Stemline bu biçimi tahmin etmez; böyle bir dosya desteklenmeyen biçim veya adım yok hatasıyla reddedilir.
+- `preset_id`, doğrulanmış MVSep API özelliğidir (MVSep full API dokümanı, `POST /api/separation/create`).
+
+## 7. Sorun giderme
+
+- **"MVSep API anahtarı yok"**: `MVSEP_API_KEY` tanımlayın veya Ayarlar'dan anahtarı girin, ardından **Bağlantıyı test et**'e basın.
+- **401 / geçersiz anahtar**: MVSep hesabınızdaki anahtarı kontrol edin; ortam değişkeni değişikliği için uygulamayı yeniden başlatın.
+- **Testte sunucu erişilemiyor**: başka bir sunucu veya Global deneyin, ağ/proxy ayarlarını kontrol edin.
+- **Model listesi önbellekten veya dahili listeden**: canlı istek başarısız oldu; çevrimiçiyken **Modelleri yenile**'ye basın. Önbellekteki liste kullanılabilir kalır.
+- **Bir adım başarısız oldu**: tamamlanan adımlar korunur; **Kaldığın yerden devam et**'e basın. **Log → Kopyala** ile logu alabilirsiniz (API anahtarı logda bulunmaz).
+- **Presetleri sıfırlama**: uygulamayı kapatıp `%APPDATA%\Stemline\presets.json` dosyasını silin veya adını değiştirin; varsayılan zincir yeniden oluşturulur. `%LOCALAPPDATA%\Stemline\models-cache.json` dosyasını silmek model önbelleğini yeniler.
+
+## 8. Notlar
+
+- Her adım bir MVSep işi ve hesabın kredisini kullanır.
+- Özel girdi isteyen modeller (matchering hedef/referans, dosya yüklemeyen metin modelleri) listede görünür; ancak Stemline tek ses dosyası gönderir, bu modeller Stemline'dan kullanılamayabilir.
+- Kurulumdan sonra hesabınızı, anahtarınızı, sunucuyu ve seçtiğiniz preseti doğrulamak için tek şarkılık bir deneme yapın.

@@ -54,8 +54,10 @@ public sealed class SongItemViewModel : ObservableObject
             DetailText = _savedNote ?? L.T("SongWaitingDetail");
         else if (_status == SongRunState.Cancelled)
             DetailText = L.T("SongCancelledDetail");
-        else if (_status == SongRunState.Done && _vocalPath != null && _instrumentalPath != null)
-            DetailText = L.F("SongDoneDetail", Path.GetFileName(_vocalPath), Path.GetFileName(_instrumentalPath));
+        else if (_status == SongRunState.Done && _vocalPath != null)
+            DetailText = _instrumentalPath != null
+                ? L.F("SongDoneDetail", Path.GetFileName(_vocalPath), Path.GetFileName(_instrumentalPath))
+                : Path.GetFileName(_vocalPath);
         OnPropertyChanged(nameof(StatusText));
     }
 
@@ -63,8 +65,21 @@ public sealed class SongItemViewModel : ObservableObject
     public string FileName { get; }
     public string FolderPath { get; }
 
-    /// <summary>0: Demucs4 HT, 1: DeEffect, 2: Clean Vocals.</summary>
-    public StageRunState[] StageStates { get; } = [StageRunState.Pending, StageRunState.Pending, StageRunState.Pending];
+    private const int MaxStages = 16;
+    private string[] _stageTitles = Chain.Steps.Select(s => s.Title).ToArray();
+
+    /// <summary>Seçili preset'in adım durumları (en fazla 16 adım).</summary>
+    public StageRunState[] StageStates { get; } = Enumerable.Repeat(StageRunState.Pending, MaxStages).ToArray();
+
+    /// <summary>Şarkı çalışırken preset adımlarının başlıklarını ayarlar.</summary>
+    public void ConfigureSteps(IReadOnlyList<string> titles)
+    {
+        _stageTitles = titles.Count == 0 ? [""] : titles.Take(MaxStages).ToArray();
+        for (var i = 0; i < StageStates.Length; i++) StageStates[i] = StageRunState.Pending;
+        ErrorStageId = null;
+    }
+
+    public int StageCount => _stageTitles.Length;
 
     /// <summary>Hatanın oluştuğu adımın kimliği (demucs, deeffect, clean) veya null.</summary>
     public string? ErrorStageId { get; private set; }
@@ -200,12 +215,15 @@ public sealed class SongItemViewModel : ObservableObject
             StageStates[progress.StageIndex] = progress.StageState;
 
         ProgressPercent = progress.OverallFraction * 100;
-        var step = Chain.Steps[Math.Clamp(progress.StageIndex, 0, Chain.Steps.Count - 1)];
-        DetailText = $"{step.Title} · {progress.Message}";
+        var title = _stageTitles[Math.Clamp(progress.StageIndex, 0, _stageTitles.Length - 1)];
+        if (!string.IsNullOrEmpty(title))
+            DetailText = $"{title} · {progress.Message}";
+        else
+            DetailText = progress.Message;
         DetailBrush = _status == SongRunState.Error ? TextDanger : TextInfo;
     }
 
-    public void SetDone(string vocalPath, string instrumentalPath)
+    public void SetDone(string vocalPath, string? instrumentalPath)
     {
         for (var i = 0; i < StageStates.Length; i++) StageStates[i] = StageRunState.Done;
         ErrorStageId = null;
@@ -213,7 +231,9 @@ public sealed class SongItemViewModel : ObservableObject
         _vocalPath = vocalPath;
         _instrumentalPath = instrumentalPath;
         Status = SongRunState.Done;
-        DetailText = L.F("SongDoneDetail", Path.GetFileName(vocalPath), Path.GetFileName(instrumentalPath));
+        DetailText = instrumentalPath != null
+            ? L.F("SongDoneDetail", Path.GetFileName(vocalPath), Path.GetFileName(instrumentalPath))
+            : Path.GetFileName(vocalPath);
         DetailBrush = TextSuccess;
     }
 
@@ -229,6 +249,11 @@ public sealed class SongItemViewModel : ObservableObject
         Status = SongRunState.Error;
         DetailText = error.Message;
         DetailBrush = TextDanger;
+    }
+
+    public void MarkAllStagesDone()
+    {
+        for (var i = 0; i < StageStates.Length; i++) StageStates[i] = StageRunState.Done;
     }
 
     public void SetCancelled(int runningStageIndex)

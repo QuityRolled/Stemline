@@ -69,4 +69,40 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string PathWatermark => L.T("PathWatermark");
     public string PathHint => L.T("PathHint");
     public string AddToList => L.T("AddToList");
+
+    // v1.2.0: presetler, modeller, çıktı düzeni
+    public string PresetsButton => L.T("PresetsButton");
+    public string PresetsTip => L.T("PresetsTip");
+    public string PresetBarLabel => L.T("PresetBarLabel");
+    public string SlotsLabel => L.T("SlotsLabel");
+    public string PresetManagerTitle => L.T("PresetManagerTitle");
+    public string PresetManagerSubtitle => L.T("PresetManagerSubtitle");
+    public string PresetListTitle => L.T("PresetListTitle");
+    public string PresetEditorTitle => L.T("PresetEditorTitle");
+    public string PresetNameLabel => L.T("PresetNameLabel");
+    public string PresetNameWatermark => L.T("PresetNameWatermark");
+    public string PresetStepsTitle => L.T("PresetStepsTitle");
+    public string PresetStepsHint => L.T("PresetStepsHint");
+    public string PresetNoSteps => L.T("PresetNoSteps");
+    public string PresetAddStepTitle => L.T("PresetAddStepTitle");
+    public string PresetGroupLabel => L.T("PresetGroupLabel");
+    public string PresetModelLabel => L.T("PresetModelLabel");
+    public string PresetOutputFormatLabel => L.T("PresetOutputFormatLabel");
+    public string PresetAddStep => L.T("PresetAddStep");
+    public string PresetRemoveStep => L.T("PresetRemoveStep");
+    public string PresetMoveUp => L.T("PresetMoveUp");
+    public string PresetMoveDown => L.T("PresetMoveDown");
+    public string PresetSaveNew => L.T("PresetSaveNew");
+    public string PresetSaveChanges => L.T("PresetSaveChanges");
+    public string PresetNewDraft => L.T("PresetNewDraft");
+    public string PresetCopy => L.T("PresetCopy");
+    public string PresetDelete => L.T("PresetDelete");
+    public string PresetMoveUpBtn => L.T("PresetMoveUpBtn");
+    public string PresetMoveDownBtn => L.T("PresetMoveDownBtn");
+    public string PresetExport => L.T("PresetExport");
+    public string PresetImport => L.T("PresetImport");
+    public string PresetAssignSlot => L.T("PresetAssignSlot");
+    public string PresetMvsepImportHelp => L.T("PresetMvsepImportHelp");
+    public string CleanTempsLabel => L.T("CleanTempsLabel");
+    public string CleanTempsHint => L.T("CleanTempsHint");
 }
