@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -42,3 +42,45 @@ jobs:
           name: Stemline-win-x64
           path: dist/win-x64/Stemline.exe
           if-no-files-found: error
+
+      - name: Create GitHub release v1.4.0
+        if: contains(github.event.head_commit.message, '[release v1.4.0]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > /tmp/release-notes.md <<'EOF'
+          ## Stemline v1.4.0
+
+          ### English
+
+          - **Visual node graph editor for presets:** dark dotted infinite canvas, draggable node cards, colored output sockets, bezier connections.
+          - Pan by dragging empty canvas, zoom with the mouse wheel, drag nodes by their title, select with Shift+drag box or Ctrl+click, and move selected nodes together.
+          - Add Algorithm, Ensemble and Output nodes from the toolbar, right-click menu or double-click on empty canvas. Nodes appear at the pointer.
+          - Connect sockets by dragging; click a connection and press Delete (or double-click) to remove it. Ctrl+Z/Ctrl+Y undo/redo, Ctrl+C/Ctrl+V copy/paste, Delete removes selected nodes (Input is kept).
+          - Algorithm nodes show the live MVSep model list and a dropdown for each model option. Ensemble nodes have 2+ inputs, per-input weights, total and validation. Output nodes have Label and Re-encode (WAV/16-bit = `output_format: 1`, FLAC = `2`).
+          - Red strips on nodes explain errors: cycles, missing ports, duplicate connections, the same output connected twice to one node, empty/duplicate output labels, invalid weights, ensemble with fewer than 2 inputs. Invalid graphs cannot be saved or run.
+          - Edits MVSep graph v1 JSON directly; `pos` stores the layout and missing positions are auto-placed on import. **Export JSON** round-trips with MVSep's editor.
+          - Closing with unsaved changes asks Save / Don't save / Cancel. Linear presets open as an equivalent graph and convert to a graph preset after one confirmation. MVSep `preset_id` / `?load=` presets still work.
+          - Node `output_format` for Output nodes is preserved and written to graph JSON.
+
+          ### Türkçe
+
+          - **Presetler için görsel düğüm grafiği editörü:** koyu noktalı sonsuz tuval, sürüklenebilir düğüm kartları, renkli çıkış yuvaları, bezier bağlantılar.
+          - Boş tuvali sürükleyerek kaydırın, fare tekerleğiyle yakınlaştırın, düğümleri başlığından taşıyın, Shift+sürükleme kutusu veya Ctrl+tıklama ile seçin, seçili düğümleri birlikte taşıyın.
+          - Araç çubuğu, sağ tık menüsü veya boş tuvale çift tıklama ile Algorithm, Ensemble ve Output düğümü ekleyin. Düğüm imlecin bulunduğu yere gelir.
+          - Yuvaları sürükleyerek bağlayın; bağlantıya tıklayıp Delete'e basın (veya çift tıklayın). Ctrl+Z/Ctrl+Y geri/ileri, Ctrl+C/Ctrl+V kopyala/yapıştır, Delete seçili düğümleri siler (Input korunur).
+          - Algorithm düğümleri canlı MVSep model listesini ve her seçenek için açılır liste gösterir. Ensemble düğümlerinde 2+ giriş, giriş başına ağırlık, toplam ve doğrulama vardır. Output düğümlerinde Etiket ve Yeniden kodlama (WAV/16-bit = `output_format: 1`, FLAC = `2`) bulunur.
+          - Düğümdeki kırmızı şerit hataları açıklar: döngü, eksik port, çift bağlantı, aynı çıkışın aynı düğüme iki kez bağlanması, boş/çift çıktı etiketi, geçersiz ağırlık, 2'den az ensemble girişi. Hatalı grafik kaydedilemez veya çalıştırılamaz.
+          - MVSep grafik v1 JSON'unu doğrudan düzenler; `pos` yerleşimi saklar, içe aktarımda eksik konumlar otomatik yerleştirilir. **JSON dışa aktar** MVSep editörüyle round-trip uyumludur.
+          - Kaydedilmemiş değişiklikle kapatınca Kaydet / Kaydetme / İptal sorulur. Lineer presetler eşdeğer grafik olarak açılır ve bir onaydan sonra grafik presetine dönüşür. MVSep `preset_id` / `?load=` presetleri çalışmaya devam eder.
+          - Output düğümlerinin `output_format` değeri korunur ve grafik JSON'una yazılır.
+
+          **Asset:** `Stemline.exe` (Windows 10/11, win-x64, self-contained single file)
+          EOF
+          sha=$(sha256sum dist/win-x64/Stemline.exe | awk '{print $1}')
+          printf '\n**SHA256:** %s\n' "$sha" >> /tmp/release-notes.md
+          gh release create v1.4.0 dist/win-x64/Stemline.exe \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Stemline v1.4.0" \
+            --notes-file /tmp/release-notes.md
