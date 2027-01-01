@@ -1,0 +1,446 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:MVSepZinciri.App.Views"
+        x:Class="MVSepZinciri.App.Views.MainWindow"
+        Title="MVSep Zinciri"
+        Icon="/Assets/app.ico"
+        Width="1260" Height="1000"
+        MinWidth="1140" MinHeight="840"
+        WindowStartupLocation="CenterScreen"
+        Background="#0e1320"
+        FontFamily="avares://MVSepZinciri/Assets/Fonts#Manrope,avares://MVSepZinciri/Assets/Fonts#Noto Sans Symbols 2"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="44"
+        DragDrop.AllowDrop="True"
+        DragDrop.DragOver="Window_DragOver"
+        DragDrop.DragLeave="Window_DragLeave"
+        DragDrop.Drop="Window_Drop"
+        KeyDown="Window_KeyDown">
+  <Grid>
+    <!-- Ana içerik -->
+    <Grid RowDefinitions="44,*">
+      <!-- Özel başlık çubuğu: ince, sakin, tek çizgi ayırıcı -->
+      <Grid Grid.Row="0" Background="#0c111d" PointerPressed="TitleBar_PointerPressed">
+        <Border Height="1" VerticalAlignment="Bottom" Background="#1a2336" />
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="20,0,0,0" VerticalAlignment="Center">
+          <Border Width="24" Height="24" CornerRadius="7" Background="{StaticResource AccentGradient}">
+            <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Border Width="3" Height="7" CornerRadius="1.5" Background="#20141d" VerticalAlignment="Bottom" />
+              <Border Width="3" Height="12" CornerRadius="1.5" Background="#20141d" VerticalAlignment="Center" />
+              <Border Width="3" Height="9" CornerRadius="1.5" Background="#20141d" VerticalAlignment="Bottom" />
+              <Border Width="3" Height="5" CornerRadius="1.5" Background="#20141d" VerticalAlignment="Bottom" />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="MVSep Zinciri" FontSize="12" FontWeight="Medium" Foreground="#aebad6" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Spacing="2">
+          <Button Classes="titlebtn" Click="Minimize_Click" ToolTip.Tip="Küçült">
+            <Path Data="M0,0 L10,0" Stroke="#cbd5ee" StrokeThickness="1.3" StrokeLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Button>
+          <Button Classes="titlebtn" Click="Maximize_Click" ToolTip.Tip="Ekranı büyüt">
+            <Path Data="M0,0 L10,0 L10,9 L0,9 Z" Stroke="#cbd5ee" StrokeThickness="1.3" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Button>
+          <Button Classes="titlebtn close" Click="Close_Click" ToolTip.Tip="Kapat">
+            <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#ffd6dc" StrokeThickness="1.3" StrokeLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- İçerik -->
+      <Grid Grid.Row="1" Margin="30,20,30,22" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="15">
+        <!-- Başlık ve üst kontroller -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="MVSep Zinciri" FontSize="28" FontWeight="SemiBold" Foreground="#f2f5ff" />
+            <TextBlock Text="MVSep API ile üç adımlı vokal temizleme zinciri" FontSize="12.5" Foreground="#8f9cbd" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+            <Border x:Name="SecretStatusChip"
+                    Classes="secret"
+                    IsVisible="{Binding IsApiKeyFromSecret}"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="Anahtar MVSEP_API_KEY ortam değişkeninden okunuyor; ayarlar dosyasına yazılmaz.">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Ellipse Width="7" Height="7" Fill="#7ee8c1" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SecretStatusText}" FontSize="11.5" FontWeight="Medium" Foreground="#b9efe1" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+              <TextBlock Text="Sunucu" FontSize="11.5" Foreground="#8f9cbd" VerticalAlignment="Center" />
+              <ComboBox Width="230"
+                        ItemsSource="{Binding Servers}"
+                        SelectedItem="{Binding SelectedServer, Mode=TwoWay}"
+                        IsEnabled="{Binding CanEditSettings}"
+                        ToolTip.Tip="MVSep'in bölgesel API sunucusu. Global, adresinize göre en yakın sunucuya yönlendirir.">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Name}" FontSize="12.5" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <Button Classes="soft" Click="OpenSettings_Click" IsEnabled="{Binding CanEditSettings}"
+                    Content="Ayarlar"
+                    ToolTip.Tip="API anahtarı, sunucu, zaman aşımı, çıktı klasörü ve bağlantı testi" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Bilgi çubuğu (yalnızca uyarı/hata/başarı durumunda görünür) -->
+        <Border Grid.Row="1"
+                IsVisible="{Binding HasInfoBar}"
+                Background="{Binding InfoBarBackground}"
+                BorderBrush="{Binding InfoBarBorder}"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="15,11">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Ellipse Width="8" Height="8" Fill="{Binding InfoBarForeground}" VerticalAlignment="Center" Margin="0,0,11,0" />
+            <TextBlock Grid.Column="1" Text="{Binding InfoBarText}" Foreground="{Binding InfoBarForeground}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Classes="rowx" Content="×" Click="DismissInfoBar_Click" ToolTip.Tip="Kapat" Margin="8,0,0,0" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <!-- İş zinciri görselleştirmesi -->
+        <Border Grid.Row="2" Classes="panel" Padding="20,14,20,16">
+          <Grid RowDefinitions="Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Classes="section" Text="İŞ ZİNCİRİ" VerticalAlignment="Center" />
+                <TextBlock Text="Seçili şarkının akışı" FontSize="11.5" Foreground="#7180a1" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Ellipse Width="6" Height="6" Fill="#ff7ab6" VerticalAlignment="Center" />
+                  <TextBlock Text="çalışıyor" FontSize="10.5" Foreground="#98a4c2" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Ellipse Width="6" Height="6" Fill="#6fe3b2" VerticalAlignment="Center" />
+                  <TextBlock Text="bitti" FontSize="10.5" Foreground="#98a4c2" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Ellipse Width="6" Height="6" Fill="#ff6b81" VerticalAlignment="Center" />
+                  <TextBlock Text="hata" FontSize="10.5" Foreground="#98a4c2" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+
+            <Grid x:Name="PipelineArea" Grid.Row="1" Height="178" Margin="0,10,0,0" SizeChanged="PipelineArea_SizeChanged">
+              <Canvas x:Name="ConnectorCanvas" IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+              <Grid RowDefinitions="Auto,26,Auto" ColumnDefinitions="1.05*,24,1*,24,1*,24,1*,24,1*">
+                <views:PipelineNodeView x:Name="SongNode" Grid.Row="0" Grid.Column="0" DataContext="{Binding SongNode}" />
+                <views:PipelineNodeView x:Name="DemucsNode" Grid.Row="0" Grid.Column="2" DataContext="{Binding DemucsNode}" />
+                <views:PipelineNodeView x:Name="DeEffectNode" Grid.Row="0" Grid.Column="4" DataContext="{Binding DeEffectNode}" />
+                <views:PipelineNodeView x:Name="CleanNode" Grid.Row="0" Grid.Column="6" DataContext="{Binding CleanNode}" />
+                <views:PipelineNodeView x:Name="VocalNode" Grid.Row="0" Grid.Column="8" DataContext="{Binding VocalNode}" />
+                <views:PipelineNodeView x:Name="InstrumentalNode" Grid.Row="2" Grid.Column="8" DataContext="{Binding InstrumentalNode}" />
+              </Grid>
+            </Grid>
+          </Grid>
+        </Border>
+
+        <!-- Şarkı listesi ve ana eylemler -->
+        <Border Grid.Row="3" Classes="panel" Padding="20,16,20,16">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Classes="title" Text="Şarkılar" VerticalAlignment="Center" />
+                <Border Classes="chip" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding SongCountText}" FontSize="10" Foreground="#cbd5ee" />
+                </Border>
+                <TextBlock Text="{Binding SummaryText}" FontSize="11.5" Foreground="#8f9cbd" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="soft" Click="AddSongs_Click" IsEnabled="{Binding CanManageSongs}" ToolTip.Tip="Bilgisayarından bir veya birden çok ses dosyası seç">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Data="M0,5 L10,5 M5,0 L5,10" Stroke="#ffb27a" StrokeThickness="1.7" StrokeLineCap="Round" VerticalAlignment="Center" />
+                    <TextBlock Text="Şarkı ekle" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="MoreActionsButton" Classes="icon" ToolTip.Tip="Diğer işlemler">
+                  <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                      <MenuItem Header="Dosya yolu yapıştır" Click="PastePath_Click" />
+                      <MenuItem Header="Çıktı klasörünü değiştir…" Click="ChooseOutputFolder_Click" />
+                      <MenuItem Header="Çıktı klasörünü aç" Click="OpenOutputFolder_Click" />
+                      <Separator />
+                      <MenuItem Header="Listeyi temizle" Click="ClearList_Click" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                  <StackPanel Orientation="Horizontal" Spacing="3.5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Ellipse Width="3.5" Height="3.5" Fill="#98a4c2" />
+                    <Ellipse Width="3.5" Height="3.5" Fill="#98a4c2" />
+                    <Ellipse Width="3.5" Height="3.5" Fill="#98a4c2" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="0,10,0,0">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Songs}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Margin="0,0,0,6"
+                              Padding="12,9"
+                              CornerRadius="16"
+                              BorderThickness="1"
+                              Background="{Binding CardBackground}"
+                              BorderBrush="{Binding CardBorderBrush}"
+                              PointerPressed="SongCard_PointerPressed"
+                              Cursor="Hand">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+                          <Border Grid.RowSpan="2" Grid.Column="0" Background="{Binding StatusBackground}" CornerRadius="10" Padding="10,5" VerticalAlignment="Center" Margin="0,0,14,0" MinWidth="88">
+                            <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusForeground}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                          </Border>
+                          <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding FileName}" FontSize="13.5" FontWeight="SemiBold" Foreground="#f2f5ff" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding FolderPath}" FontSize="10.5" Foreground="#6f7d9e" Margin="10,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          </Grid>
+                          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DetailText}" Foreground="{Binding DetailBrush}" FontSize="11.5" Margin="0,4,10,0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DetailText}" />
+                          <StackPanel Grid.RowSpan="2" Grid.Column="2" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" IsVisible="{Binding ShowProgressBar}">
+                            <TextBlock Text="{Binding ProgressText}" FontSize="11" FontWeight="SemiBold" Foreground="#cbd5ee" Width="38" TextAlignment="Right" VerticalAlignment="Center" />
+                            <ProgressBar Classes="slim" Width="146" Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" VerticalAlignment="Center" />
+                          </StackPanel>
+                          <Button Grid.RowSpan="2" Grid.Column="3" Classes="rowx" Content="×" Click="RemoveSong_Click" IsEnabled="{Binding CanEdit}" ToolTip.Tip="Listeden çıkar" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+
+              <Border IsVisible="{Binding HasNoSongs}" Background="#101827" BorderBrush="#1f2a42" BorderThickness="1" CornerRadius="18" Padding="22">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="7">
+                  <Border Width="42" Height="42" CornerRadius="13" Background="#1b263e" HorizontalAlignment="Center">
+                    <Path Data="M12,3 L12,15 M7.5,10.5 L12,15 L16.5,10.5 M4,20 L20,20" Stroke="#ff9f5a" StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <TextBlock Text="Henüz şarkı yok" FontSize="14" FontWeight="SemiBold" Foreground="#f2f5ff" HorizontalAlignment="Center" />
+                  <TextBlock Text="Dosyaları buraya sürükle veya 'Şarkı ekle' ile seç." FontSize="12" Foreground="#98a4c2" HorizontalAlignment="Center" />
+                  <TextBlock Text="MP3 · WAV · FLAC · OGG · M4A · AAC · WEBM · MP4" FontSize="10.5" Foreground="#6f7c9e" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                </StackPanel>
+              </Border>
+
+              <Border x:Name="DropOverlay" IsVisible="False" Background="#F2161e30" BorderBrush="#ff7ab6" BorderThickness="1.5" CornerRadius="18" IsHitTestVisible="False" ZIndex="5">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                  <TextBlock Text="Dosyaları buraya bırak" FontSize="18" FontWeight="SemiBold" Foreground="#ffd0e4" HorizontalAlignment="Center" />
+                  <TextBlock Text="Birden çok şarkıyı aynı anda ekleyebilirsin" FontSize="12" Foreground="#cbd5ee" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Liste alt çubuğu: çıktı yolu ve ana eylem -->
+            <Grid Grid.Row="2" RowDefinitions="Auto,Auto" Margin="0,8,0,0">
+              <Border Height="1" Background="#1c263c" Margin="0,0,0,11" />
+              <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                  <TextBlock Text="Çıktı" FontSize="10.5" FontWeight="SemiBold" Foreground="#7180a1" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding OutputFolder}" FontSize="11.5" Foreground="#98a4c2" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" MaxWidth="560" ToolTip.Tip="{Binding OutputFolder}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <Button Classes="cancel" Click="Cancel_Click" IsVisible="{Binding IsRunning}" IsEnabled="{Binding CanCancel}">
+                    <TextBlock Text="{Binding CancelButtonText}" Foreground="#ffc2cd" FontWeight="SemiBold" FontSize="13" />
+                  </Button>
+                  <Button Classes="primary" Click="Start_Click" IsEnabled="{Binding CanStart}" IsVisible="{Binding IsNotRunning}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <Path Data="M0,0 L9,5.5 L0,11 Z" Fill="#20141d" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding PrimaryButtonText}" Foreground="#20141d" FontWeight="Bold" FontSize="13.5" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Grid>
+          </Grid>
+        </Border>
+
+        <!-- Raw log -->
+        <Border Grid.Row="4" Classes="panel" Padding="20,12,20,14" Height="142">
+          <Grid RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                <TextBlock Classes="title" Text="Log" FontSize="14" VerticalAlignment="Center" />
+                <TextBlock Text="ham çıktı" FontSize="11" Foreground="#7180a1" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                <Button Classes="quiet" Content="Kopyala" Click="CopyLog_Click" ToolTip.Tip="Logu panoya kopyala" />
+                <Button Classes="quiet" Content="Temizle" Click="ClearLog_Click" ToolTip.Tip="Logu temizle" />
+              </StackPanel>
+            </Grid>
+            <Border Grid.Row="1" Background="#0b101c" BorderBrush="#1a2438" BorderThickness="1" CornerRadius="14" Padding="14,10" Margin="0,8,0,0">
+              <TextBox x:Name="LogBox"
+                       Classes="logbox"
+                       Text="{Binding LogText, Mode=OneWay}"
+                       IsReadOnly="True"
+                       AcceptsReturn="True"
+                       TextWrapping="Wrap"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- Modal katmanı: ayarlar ve dosya yolu -->
+    <Grid IsVisible="{Binding IsOverlayOpen}" Background="#C0080c16">
+      <!-- Ayarlar -->
+      <Border IsVisible="{Binding IsSettingsOpen}"
+              Width="680"
+              MaxHeight="820"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="#151c2e"
+              BorderBrush="#26314c"
+              BorderThickness="1"
+              CornerRadius="24"
+              Padding="28,20"
+              BoxShadow="0 24 70 0 #B3000000">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="3">
+                <TextBlock Text="Bağlantı ve API ayarları" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
+                <TextBlock Text="Anahtar, sunucu, zaman aşımı ve çıktı klasörü" FontSize="12" Foreground="#8f9cbd" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="rowx" Content="×" Click="CloseOverlay_Click" VerticalAlignment="Top" ToolTip.Tip="Kapat" />
+            </Grid>
+            <Border Height="1" Background="#1f293f" Margin="0,4,0,2" />
+
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="MVSep API anahtarı" FontSize="12" FontWeight="SemiBold" Foreground="#cbd5ee" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="quiet" Content="API anahtarı al" Click="OpenApiKeyPage_Click"
+                      ToolTip.Tip="mvsep.com üzerindeki API sayfasını tarayıcıda açar" Padding="9,4" MinHeight="28" FontSize="10.5" />
+            </Grid>
+            <Border x:Name="SecretStatusLine" Classes="secret" IsVisible="{Binding IsApiKeyFromSecret}" HorizontalAlignment="Left">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Ellipse Width="7" Height="7" Fill="#7ee8c1" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SecretStatusText}" FontSize="11.5" FontWeight="Medium" Foreground="#b9efe1" VerticalAlignment="Center" />
+                <TextBlock Text="· MVSEP_API_KEY" FontSize="11" Foreground="#8fbfb4" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="ApiKeyBox"
+                       Text="{Binding DraftApiKey, Mode=TwoWay}"
+                       PasswordChar="●"
+                       RevealPassword="{Binding IsApiKeyRevealed}"
+                       IsEnabled="{Binding CanEditApiKey}"
+                       Watermark="{Binding ApiKeyWatermark}" />
+              <ToggleButton Grid.Column="1" Classes="reveal" Content="Göster" IsChecked="{Binding IsApiKeyRevealed, Mode=TwoWay}"
+                            IsEnabled="{Binding CanEditApiKey}" ToolTip.Tip="Anahtarı görünür yap" />
+            </Grid>
+            <TextBlock Text="{Binding ExistingKeyHint}" FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" />
+
+            <Grid ColumnDefinitions="*,12,150" Margin="0,2,0,0">
+              <StackPanel Spacing="5">
+                <TextBlock Text="Sunucu" FontSize="12" FontWeight="SemiBold" Foreground="#cbd5ee" />
+                <ComboBox ItemsSource="{Binding Servers}" SelectedItem="{Binding DraftServer, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Name}" FontSize="12.5" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="5">
+                <TextBlock Text="Zaman aşımı (sn)" FontSize="12" FontWeight="SemiBold" Foreground="#cbd5ee" />
+                <NumericUpDown Value="{Binding DraftTimeout, Mode=TwoWay}" Minimum="5" Maximum="600" Increment="5" FormatString="0" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="Her istek bu süre içinde yanıt vermezse zaman aşımına uğrar. Bağlantı hatasında 2, 4 ve 8 saniye beklenip toplam 4 kez denenir." FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" />
+
+            <TextBlock Text="Çıktı klasörü" FontSize="12" FontWeight="SemiBold" Foreground="#cbd5ee" Margin="0,2,0,0" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Text="{Binding DraftOutputFolder, Mode=TwoWay}" Watermark="WAV dosyalarının kaydedileceği klasör" />
+              <Button Grid.Column="1" Classes="soft" Content="Gözat" Click="BrowseOutputFolder_Click" Padding="16,8" MinHeight="42" />
+            </Grid>
+
+            <Border IsVisible="{Binding HasSettingsError}" Background="#3a1f2a" BorderBrush="#703246" BorderThickness="1" CornerRadius="12" Padding="12,9">
+              <TextBlock Text="{Binding SettingsError}" Foreground="#ffb3c0" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+
+            <Border Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="16" Padding="14,12" Margin="0,2,0,0">
+              <StackPanel Spacing="7">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                    <TextBlock Text="Bağlantı testi" FontSize="13" FontWeight="SemiBold" Foreground="#f2f5ff" />
+                    <TextBlock Text="tüm sunucular + API anahtarı" FontSize="11" Foreground="#7c89a8" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="soft" Content="{Binding TestButtonText}" Click="RunConnectionTest_Click" IsEnabled="{Binding CanTest}" Padding="15,7" MinHeight="36" FontSize="11.5" />
+                </Grid>
+                <TextBlock Text="Sunucular paralel denenir; test sırasında zaman aşımı en fazla 8 saniyeye indirilir." FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" />
+
+                <ItemsControl ItemsSource="{Binding TestResults}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,5,0,0">
+                        <Ellipse Width="7" Height="7" Fill="{Binding DotBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding RegionName}" FontSize="12" Foreground="#e8edfb" />
+                          <TextBlock Text="{Binding Host}" FontSize="10.5" Foreground="#7c89a8" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Background="{Binding StatusBackground}" CornerRadius="8" Padding="8,2" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusForeground}" FontSize="10" FontWeight="SemiBold" />
+                        </Border>
+                        <TextBlock Grid.Column="3" Text="{Binding LatencyText}" FontSize="10.5" Foreground="#98a4c2" Width="54" TextAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding DetailText}" IsVisible="{Binding HasDetail}" FontSize="11" Foreground="#ff9eab" TextWrapping="Wrap" Margin="0,4,0,0" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding TestKeyStatus}" IsVisible="{Binding HasTestKeyStatus}" Foreground="{Binding TestKeyBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+              </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+              <Button Classes="soft" Content="Vazgeç" Click="CloseOverlay_Click" MinHeight="44" Padding="22,10" />
+              <Button Classes="primary" Click="SaveSettings_Click" MinHeight="44" Padding="28,10">
+                <TextBlock Text="Kaydet" Foreground="#20141d" FontWeight="Bold" FontSize="13" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- Dosya yolu yapıştır -->
+      <Border IsVisible="{Binding IsPathOpen}"
+              Width="640"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="#151c2e"
+              BorderBrush="#26314c"
+              BorderThickness="1"
+              CornerRadius="24"
+              Padding="28,24"
+              BoxShadow="0 24 70 0 #B3000000">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="3">
+              <TextBlock Text="Dosya yolu yapıştır" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
+              <TextBlock Text="Her satıra bir dosya yolu yazabilirsin; tırnak işaretleri temizlenir." FontSize="12" Foreground="#8f9cbd" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="rowx" Content="×" Click="CloseOverlay_Click" VerticalAlignment="Top" ToolTip.Tip="Kapat" />
+          </Grid>
+          <Border Height="1" Background="#1f293f" Margin="0,2" />
+          <TextBox x:Name="PathBox"
+                   Text="{Binding PathDialogText, Mode=TwoWay}"
+                   AcceptsReturn="True"
+                   TextWrapping="Wrap"
+                   MinHeight="128"
+                   MaxHeight="210"
+                   CornerRadius="14"
+                   Watermark="C:\Müzik\şarkı.mp3" />
+          <TextBlock Text="Desteklenen biçimler: MP3, WAV, FLAC, OGG, WEBM, M4A, AAC, MP4. Zaten listede olan dosyalar tekrar eklenmez." FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" />
+          <Border IsVisible="{Binding HasPathDialogError}" Background="#3a1f2a" BorderBrush="#703246" BorderThickness="1" CornerRadius="12" Padding="12,9">
+            <TextBlock Text="{Binding PathDialogError}" Foreground="#ffb3c0" FontSize="12" TextWrapping="Wrap" />
+          </Border>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+            <Button Classes="soft" Content="Vazgeç" Click="CloseOverlay_Click" MinHeight="44" Padding="22,10" />
+            <Button Classes="primary" Click="AddFromPath_Click" MinHeight="44" Padding="26,10">
+              <TextBlock Text="Listeye ekle" Foreground="#20141d" FontWeight="Bold" FontSize="13" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

@@ -1,0 +1,225 @@
+using Avalonia.Media;
+using MVSepZinciri.Core;
+
+namespace MVSepZinciri.App.ViewModels;
+
+/// <summary>Listedeki bir şarkının durumu, ilerlemesi ve adım durumları.</summary>
+public sealed class SongItemViewModel : ObservableObject
+{
+    private static readonly IBrush WaitingFg = new SolidColorBrush(Color.Parse("#b7c1db"));
+    private static readonly IBrush WaitingBg = new SolidColorBrush(Color.Parse("#202941"));
+    private static readonly IBrush RunningFg = new SolidColorBrush(Color.Parse("#ffb1d3"));
+    private static readonly IBrush RunningBg = new SolidColorBrush(Color.Parse("#3b2335"));
+    private static readonly IBrush DoneFg = new SolidColorBrush(Color.Parse("#7ee8c1"));
+    private static readonly IBrush DoneBg = new SolidColorBrush(Color.Parse("#173a33"));
+    private static readonly IBrush ErrorFg = new SolidColorBrush(Color.Parse("#ff9eab"));
+    private static readonly IBrush ErrorBg = new SolidColorBrush(Color.Parse("#3d1f2a"));
+    private static readonly IBrush CancelledFg = new SolidColorBrush(Color.Parse("#ffc08f"));
+    private static readonly IBrush CancelledBg = new SolidColorBrush(Color.Parse("#3a2e24"));
+
+    private static readonly IBrush TextMuted = new SolidColorBrush(Color.Parse("#98a4c2"));
+    private static readonly IBrush TextInfo = new SolidColorBrush(Color.Parse("#cbd5ee"));
+    private static readonly IBrush TextAccent = new SolidColorBrush(Color.Parse("#ffb27a"));
+    private static readonly IBrush TextDanger = new SolidColorBrush(Color.Parse("#ff9eab"));
+    private static readonly IBrush TextSuccess = new SolidColorBrush(Color.Parse("#7ee8c1"));
+    private static readonly IBrush CardIdleBorder = new SolidColorBrush(Color.Parse("#222c45"));
+    private static readonly IBrush CardSelectedBorder = new SolidColorBrush(Color.Parse("#ff7ab6"));
+    private static readonly IBrush CardIdleBackground = new SolidColorBrush(Color.Parse("#151c2d"));
+    private static readonly IBrush CardSelectedBackground = new SolidColorBrush(Color.Parse("#1a2236"));
+
+    private SongRunState _status = SongRunState.Waiting;
+    private double _progressPercent;
+    private string _detailText;
+    private IBrush _detailBrush = TextMuted;
+    private bool _isSelected;
+    private bool _canEdit = true;
+
+    public SongItemViewModel(string inputPath, string? savedNote = null)
+    {
+        InputPath = Path.GetFullPath(inputPath);
+        FileName = Path.GetFileName(InputPath);
+        FolderPath = Path.GetDirectoryName(InputPath) ?? "";
+        _detailText = savedNote ?? "Sırada · başlatmak için 'Ayrımı başlat'a bas";
+        _detailBrush = savedNote == null ? TextMuted : TextAccent;
+    }
+
+    public string InputPath { get; }
+    public string FileName { get; }
+    public string FolderPath { get; }
+
+    /// <summary>0: Demucs4 HT, 1: DeEffect, 2: Clean Vocals.</summary>
+    public StageRunState[] StageStates { get; } = [StageRunState.Pending, StageRunState.Pending, StageRunState.Pending];
+
+    /// <summary>Hatanın oluştuğu adımın kimliği (demucs, deeffect, clean) veya null.</summary>
+    public string? ErrorStageId { get; private set; }
+
+    public SongRunState Status
+    {
+        get => _status;
+        private set
+        {
+            if (_status == value) return;
+            _status = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(StatusForeground));
+            OnPropertyChanged(nameof(StatusBackground));
+            OnPropertyChanged(nameof(IsError));
+            OnPropertyChanged(nameof(IsRunning));
+            OnPropertyChanged(nameof(ShowProgressBar));
+        }
+    }
+
+    public string StatusText => _status switch
+    {
+        SongRunState.Waiting => "Bekliyor",
+        SongRunState.Running => "Çalışıyor",
+        SongRunState.Done => "Tamamlandı",
+        SongRunState.Error => "Hata",
+        SongRunState.Cancelled => "İptal edildi",
+        _ => "",
+    };
+
+    public IBrush StatusForeground => _status switch
+    {
+        SongRunState.Running => RunningFg,
+        SongRunState.Done => DoneFg,
+        SongRunState.Error => ErrorFg,
+        SongRunState.Cancelled => CancelledFg,
+        _ => WaitingFg,
+    };
+
+    public IBrush StatusBackground => _status switch
+    {
+        SongRunState.Running => RunningBg,
+        SongRunState.Done => DoneBg,
+        SongRunState.Error => ErrorBg,
+        SongRunState.Cancelled => CancelledBg,
+        _ => WaitingBg,
+    };
+
+    public bool IsError => _status == SongRunState.Error;
+    public bool IsRunning => _status == SongRunState.Running;
+    public bool ShowProgressBar => _status is SongRunState.Running or SongRunState.Done or SongRunState.Cancelled || _progressPercent > 0;
+
+    public double ProgressPercent
+    {
+        get => _progressPercent;
+        private set
+        {
+            var clamped = Math.Clamp(value, 0, 100);
+            if (Math.Abs(_progressPercent - clamped) < 0.01) return;
+            _progressPercent = clamped;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ProgressText));
+            OnPropertyChanged(nameof(ShowProgressBar));
+        }
+    }
+
+    public string ProgressText => $"{_progressPercent:0}%";
+
+    public string DetailText
+    {
+        get => _detailText;
+        private set
+        {
+            if (_detailText == value) return;
+            _detailText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public IBrush DetailBrush
+    {
+        get => _detailBrush;
+        private set
+        {
+            if (ReferenceEquals(_detailBrush, value)) return;
+            _detailBrush = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CardBorderBrush));
+            OnPropertyChanged(nameof(CardBackground));
+        }
+    }
+
+    public IBrush CardBorderBrush => _isSelected ? CardSelectedBorder : CardIdleBorder;
+    public IBrush CardBackground => _isSelected ? CardSelectedBackground : CardIdleBackground;
+
+    public bool CanEdit
+    {
+        get => _canEdit;
+        set
+        {
+            if (_canEdit == value) return;
+            _canEdit = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public void SetRunning()
+    {
+        ErrorStageId = null;
+        Status = SongRunState.Running;
+        DetailText = "Hazırlanıyor…";
+        DetailBrush = TextAccent;
+    }
+
+    public void ApplyProgress(PipelineProgress progress)
+    {
+        for (var i = 0; i < progress.StageIndex && i < StageStates.Length; i++)
+            StageStates[i] = StageRunState.Done;
+
+        if (progress.StageIndex >= 0 && progress.StageIndex < StageStates.Length)
+            StageStates[progress.StageIndex] = progress.StageState;
+
+        ProgressPercent = progress.OverallFraction * 100;
+        var step = Chain.Steps[Math.Clamp(progress.StageIndex, 0, Chain.Steps.Count - 1)];
+        DetailText = $"{step.Title} · {progress.Message}";
+        DetailBrush = _status == SongRunState.Error ? TextDanger : TextInfo;
+    }
+
+    public void SetDone(string vocalPath, string instrumentalPath)
+    {
+        for (var i = 0; i < StageStates.Length; i++) StageStates[i] = StageRunState.Done;
+        ErrorStageId = null;
+        ProgressPercent = 100;
+        Status = SongRunState.Done;
+        DetailText = $"Vocal: {Path.GetFileName(vocalPath)} · Instrumental: {Path.GetFileName(instrumentalPath)}";
+        DetailBrush = TextSuccess;
+    }
+
+    public void SetError(PipelineStageException error, int stageIndex)
+    {
+        ErrorStageId = string.IsNullOrEmpty(error.StageId) ? null : error.StageId;
+        if (stageIndex >= 0 && stageIndex < StageStates.Length)
+        {
+            for (var i = 0; i < stageIndex; i++) StageStates[i] = StageRunState.Done;
+            if (StageStates[stageIndex] != StageRunState.Done)
+                StageStates[stageIndex] = StageRunState.Failed;
+        }
+        Status = SongRunState.Error;
+        DetailText = error.Message;
+        DetailBrush = TextDanger;
+    }
+
+    public void SetCancelled(int runningStageIndex)
+    {
+        if (runningStageIndex >= 0 && runningStageIndex < StageStates.Length && StageStates[runningStageIndex] == StageRunState.Running)
+            StageStates[runningStageIndex] = StageRunState.Pending;
+        ErrorStageId = null;
+        Status = SongRunState.Cancelled;
+        DetailText = "İptal edildi · 'Kaldığın yerden devam et' ile sürdürebilirsin";
+        DetailBrush = TextAccent;
+    }
+}
