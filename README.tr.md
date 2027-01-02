@@ -2,8 +2,6 @@
 
 <img src="logo/stemline-banner.png" alt="Stemline" width="420">
 
-<img src="logo/se-256.png" alt="Stemline logosu" width="96" height="96">
-
 # Stemline
 
 © 2027-2028 QuityRolled
