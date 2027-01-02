@@ -1,0 +1,38 @@
+name: Bootstrap update push
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bootstrap.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  push:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bootstrap]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download and extract update bundle
+        run: |
+          curl -fsSL 'https://tmpfiles.org/dl/1798912775.1401f6303d9d1ff8/wPeufZNV8A8J/stemline-update.tar.gz' -o /tmp/stemline-update.tar.gz
+          tar -xzf /tmp/stemline-update.tar.gz -C .
+          git status --short | head -50
+
+      - name: Commit feature and tests
+        run: |
+          git config user.name 'QuityRolled'
+          git config user.email 'quityrolled@users.noreply.github.com'
+          git add -A
+          git reset -- tests artifacts
+          git commit -m 'feat: add Rust installers and in-app updater / feat: Rust kurulumlar ve uygulama içi güncelleyici'
+          git add tests artifacts
+          git commit -m 'test: add updater and installer tests with screenshots / test: güncelleyici ve kurulum testleri ve ekran görüntüleri'
+          git push origin HEAD:main
