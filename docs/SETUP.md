@@ -2,14 +2,28 @@
 
 # Stemline — installation and usage guide
 
-Stemline is a portable Windows 10/11 desktop app. It uses the MVSep API to separate songs with chains you build from MVSep's live model list. Stemline is the second app of the VokalEdit brand family (blue → green identity); the **About** button in the top bar shows the version and license.
+Stemline is a Windows 10/11 and Linux desktop app. It uses the MVSep API to separate songs with chains you build from MVSep's live model list. Stemline is the second app of the VokalEdit brand family (blue → green identity); the **About** button in the top bar shows the version and license.
 
 ## 1. Install
 
-1. Download `Stemline.exe` from the [latest release](https://github.com/QuityRolled/Stemline/releases/latest).
-2. Put the single exe anywhere you like (for example `C:\Tools\Stemline\Stemline.exe`). No installer and no .NET runtime are needed.
-3. Double-click it. If Windows SmartScreen warns about an unsigned app, choose **More info → Run anyway**.
-4. No admin rights are needed. Settings and presets are stored per user under `%APPDATA%\Stemline\`.
+**Windows (v1.5.0)**
+
+1. Download `stemline-setup.exe` from the [latest release](https://github.com/QuityRolled/Stemline/releases/latest).
+2. Run it. The setup wizard has English/Türkçe language choice, a target folder (default `%LOCALAPPDATA%\Stemline`), desktop/Start menu shortcuts and **Launch Stemline after install**. It installs per user, so no admin rights are needed.
+3. If Windows SmartScreen warns about an unsigned app, choose **More info → Run anyway**.
+4. Portable alternative: `Stemline-win-x64.zip` contains `Stemline.exe`; put it anywhere and run it without installing.
+
+**Linux (v1.5.0)**
+
+1. Download `Stemline-linux-x64.tar.gz` and extract it.
+2. Run `./Stemline-linux-x64/install.sh`. It opens the same Rust setup wizard (default `~/.local/share/Stemline`) and can create an application menu entry and desktop launcher. Silent: `./install.sh --silent --dir ~/.local/share/Stemline --no-launch`.
+3. Or install `Stemline-linux-amd64.deb` with `sudo apt install ./Stemline-linux-amd64.deb`.
+
+Settings and presets are stored per user under `%APPDATA%\Stemline\` on Windows and `~/.config/Stemline` / `~/.local/share/Stemline` on Linux.
+
+### Updates
+
+Stemline checks GitHub Releases (`QuityRolled/Stemline`) once a day silently when **Settings → Updates → Check for updates automatically** is on. When a new version exists, a window shows the version and release notes with **Update now** and **Later**. Nothing is downloaded without **Update now**; after the download finishes, **Restart** applies the update (SHA256-checked). X and Esc close the window. If a job is running or changes are unsaved, Stemline warns first. **Check now** checks immediately and shows the current version.
 
 ## 2. API key
 

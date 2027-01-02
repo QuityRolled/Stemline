@@ -143,4 +143,23 @@ public sealed class UiStrings : INotifyPropertyChanged
     public string GraphEditorOk => L.T("GraphEditorOk");
     public string GraphEditorInvalid => L.T("GraphEditorInvalid");
     public string GraphEditorCloseConfirm => L.T("GraphEditorCloseConfirmTitle");
+
+    // v1.5.0: güncelleme penceresi ve ayarlar bölümü
+    public string UpdateTitle => L.T("UpdateTitle");
+    public string UpdateNotesTitle => L.T("UpdateNotesTitle");
+    public string UpdateNoNotes => L.T("UpdateNoNotes");
+    public string UpdateNow => L.T("UpdateNow");
+    public string UpdateLater => L.T("UpdateLater");
+    public string UpdateDownloading => L.T("UpdateDownloading");
+    public string UpdateDownloadHint => L.T("UpdateDownloadHint");
+    public string UpdateReady => L.T("UpdateReady");
+    public string UpdateReadyHint => L.T("UpdateReadyHint");
+    public string UpdateRestart => L.T("UpdateRestart");
+    public string UpdateError => L.T("UpdateError");
+    public string UpdateRetry => L.T("UpdateRetry");
+    public string UpdateSectionTitle => L.T("UpdateSectionTitle");
+    public string UpdateSectionSubtitle => L.T("UpdateSectionSubtitle");
+    public string UpdateAutoLabel => L.T("UpdateAutoLabel");
+    public string UpdateAutoHint => L.T("UpdateAutoHint");
+    public string UpdateCheckNow => L.T("UpdateCheckNow");
 }

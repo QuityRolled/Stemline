@@ -22,6 +22,12 @@ public sealed class AppSettings
     /// <summary>Başarılı işten sonra şarkı klasöründeki temps klasörünü sil.</summary>
     public bool CleanTempsAfterRun { get; set; }
 
+    /// <summary>Günde bir kez sessiz güncelleme kontrolü yap (indirme yalnızca kullanıcı onayıyla).</summary>
+    public bool AutoUpdateCheck { get; set; } = true;
+
+    /// <summary>Son güncelleme kontrolünün UTC zamanı (ISO 8601).</summary>
+    public string LastUpdateCheckUtc { get; set; } = "";
+
     [JsonIgnore]
     public ServerRegion Server => ServerRegion.Get(ServerId);
 
@@ -38,6 +44,7 @@ public sealed class AppSettings
         if (AppPaths.IsLegacyDefaultOutputFolder(OutputFolder))
             OutputFolder = AppPaths.GetDefaultOutputFolder();
         Language = L.FromCode(Language) == AppLanguage.Turkish ? "tr" : "en";
+        LastUpdateCheckUtc = (LastUpdateCheckUtc ?? "").Trim();
     }
 
     public AppSettings Clone() => new()
@@ -48,6 +55,8 @@ public sealed class AppSettings
         OutputFolder = OutputFolder,
         Language = Language,
         CleanTempsAfterRun = CleanTempsAfterRun,
+        AutoUpdateCheck = AutoUpdateCheck,
+        LastUpdateCheckUtc = LastUpdateCheckUtc,
     };
 }
 
@@ -161,6 +170,8 @@ public sealed class SettingsStore
                 OutputFolder = dto.OutputFolder ?? "",
                 Language = L.FromCode(dto.Language) == AppLanguage.Turkish ? "tr" : "en",
                 CleanTempsAfterRun = dto.CleanTempsAfterRun ?? false,
+                AutoUpdateCheck = dto.AutoUpdateCheck ?? true,
+                LastUpdateCheckUtc = dto.LastUpdateCheckUtc ?? "",
             };
             settings.Normalize();
             return settings;
@@ -215,6 +226,8 @@ public sealed class SettingsStore
                 OutputFolder = settings.OutputFolder,
                 Language = settings.Language,
                 CleanTempsAfterRun = settings.CleanTempsAfterRun,
+                AutoUpdateCheck = settings.AutoUpdateCheck,
+                LastUpdateCheckUtc = settings.LastUpdateCheckUtc,
             };
             var json = JsonSerializer.Serialize(dto, JsonOptions);
             var tmp = _filePath + ".tmp";
@@ -278,5 +291,7 @@ public sealed class SettingsStore
         public string? OutputFolder { get; set; }
         public string? Language { get; set; }
         public bool? CleanTempsAfterRun { get; set; }
+        public bool? AutoUpdateCheck { get; set; }
+        public string? LastUpdateCheckUtc { get; set; }
     }
 }

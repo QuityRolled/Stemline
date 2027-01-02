@@ -22,7 +22,18 @@ public partial class App : Application
             var settingsStore = new SettingsStore();
             IMvsepApi api = new MvsepApiClient();
             var runner = new PipelineRunner(api);
-            var viewModel = new MainViewModel(settingsStore, api, runner);
+            var updateService = new UpdateService(currentVersion: AppVersion.Current);
+            var viewModel = new MainViewModel(
+                settingsStore,
+                api,
+                runner,
+                updater: updateService,
+                updateRestart: request =>
+                {
+                    // Helper kopyası başlatılır, ardından uygulama temiz biçimde kapanır.
+                    if (UpdateRestart.Launch(request.StagingDir, request.TargetDir))
+                        desktop.Shutdown();
+                });
 
             desktop.MainWindow = new MainWindow { DataContext = viewModel };
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;

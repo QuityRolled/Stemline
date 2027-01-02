@@ -417,6 +417,21 @@ public partial class MainWindow : Window
 
     private void OpenAbout_Click(object? sender, RoutedEventArgs e) => Vm?.OpenAbout();
 
+    // ------------------------------------------------------------------
+    // Güncelleme penceresi ve Ayarlar → güncelleme bölümü
+    // ------------------------------------------------------------------
+
+    private void CheckUpdates_Click(object? sender, RoutedEventArgs e) => Vm?.CheckUpdatesFromSettings();
+
+    private void CloseUpdate_Click(object? sender, RoutedEventArgs e) => Vm?.CloseUpdatePrompt();
+
+    private async void UpdateNow_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm != null) await Vm.BeginUpdateDownloadAsync();
+    }
+
+    private void UpdateRestart_Click(object? sender, RoutedEventArgs e) => Vm?.RestartToApplyUpdate();
+
     private void RunConnectionTest_Click(object? sender, RoutedEventArgs e)
     {
         if (Vm != null) _ = Vm.TestConnectionsAsync();
@@ -663,9 +678,15 @@ public partial class MainWindow : Window
                 return;
             }
         }
-        if (e.Key == Key.Escape && Vm.IsOverlayOpen == true)
+        if (e.Key == Key.Escape && Vm.IsOverlayOpen)
         {
             Vm.CloseOverlay();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && Vm.IsUpdatePromptOpen)
+        {
+            Vm.CloseUpdatePrompt();
             e.Handled = true;
         }
     }

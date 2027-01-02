@@ -9,10 +9,11 @@ A standalone Windows 10/11 desktop app that builds custom vocal-separation chain
 ## Download
 
 1. Open the [Releases](https://github.com/QuityRolled/Stemline/releases/latest) page.
-2. Download `Stemline.exe` (v1.4.0, single file, no .NET install needed).
-3. Double-click the exe.
+2. **Windows:** download `stemline-setup.exe` (v1.5.0) and run it. Choose English or Türkçe, the install folder, shortcuts and whether to launch Stemline. No .NET install is needed. The portable `Stemline-win-x64.zip` / `Stemline.exe` still works without installing.
+3. **Linux:** download `Stemline-linux-x64.tar.gz`, extract it and run `./Stemline-linux-x64/install.sh` (the same Rust setup wizard). Or install `Stemline-linux-amd64.deb` with your package manager.
+4. **Updates:** Stemline checks GitHub Releases once a day. **Settings → Updates** has the automatic check toggle, **Check now** and the current version. Downloads start only after you choose **Update now**.
 
-> The exe is unsigned, so Windows SmartScreen may show a warning. Choose **More info → Run anyway**.
+> The installers are unsigned, so Windows SmartScreen may show a warning. Choose **More info → Run anyway**.
 
 ## Quick start
 
@@ -163,11 +164,12 @@ dotnet publish src\Stemline.App\Stemline.App.csproj -c Release -r win-x64 --self
 
 Or run `.\build.ps1` (Linux: `./build.sh`; UI tests need `libfontconfig1`, or use `SKIP_UI_TESTS=1 ./build.sh`).
 
-The GitHub Actions **Build** workflow runs both test projects and publishes `Stemline.exe` as the `Stemline-win-x64` workflow artifact on every push to `main`.
+The GitHub Actions **Build** workflow runs both test projects, publishes the Windows and Linux apps, and builds the Rust installers with the `installer-windows` and `installer-linux` jobs. Artifacts on every push to `main`: `Stemline-win-x64` (zip), `Stemline-win-x64-exe`, `Stemline-setup-windows` (`stemline-setup.exe`), `Stemline-linux-app`, `Stemline-linux-x64` (tar.gz), `Stemline-linux-deb`. The release job runs only for a commit message that contains `[release v1.5.0]`.
 
 Project layout:
 
-- `src/Stemline.Core`: API client, settings, localization, model catalogue, presets/store/import-export, pipeline runner, output layout, checkpoints
+- `src/Stemline.Core`: API client, settings, localization, model catalogue, presets/store/import-export, pipeline runner, output layout, checkpoints, updater (GitHub Releases, SHA256, apply helper)
+- `installer/`: Rust/egui setup wizard (`stemline-setup`), Windows payload footer script (`SLSETUP1`), Linux `install.sh` and tar.gz/.deb packaging
 - `src/Stemline.App`: Avalonia 11 desktop UI
 - `tests/Stemline.Core.Tests`: core/API/preset/output-layout tests
 - `tests/Stemline.UiSmokeTests`: headless UI and screenshot tests

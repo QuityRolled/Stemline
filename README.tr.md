@@ -9,10 +9,11 @@ MVSep API'siyle özel vokal ayrım zincirleri kuran bağımsız bir Windows 10/1
 ## İndirme
 
 1. [Releases](https://github.com/QuityRolled/Stemline/releases/latest) sayfasını açın.
-2. `Stemline.exe` dosyasını indirin (v1.4.0, tek dosya, .NET kurulumu gerekmez).
-3. Exe'ye çift tıklayın.
+2. **Windows:** `stemline-setup.exe` (v1.5.0) dosyasını indirip çalıştırın. İngilizce veya Türkçe dil, kurulum klasörü, kısayollar ve kurulum sonrası Stemline'ı başlatma seçilebilir. .NET kurulumu gerekmez. Kurulum istemeyenler için `Stemline-win-x64.zip` / `Stemline.exe` taşınabilir olarak çalışmaya devam eder.
+3. **Linux:** `Stemline-linux-x64.tar.gz` dosyasını indirin, çıkarın ve `./Stemline-linux-x64/install.sh` betiğini çalıştırın (aynı Rust kurulum sihirbazı). Ya da `Stemline-linux-amd64.deb` paketini paket yöneticinizle kurun.
+4. **Güncelleme:** Stemline, GitHub Releases'i günde bir kez kontrol eder. **Ayarlar → Güncellemeler** bölümünde otomatik kontrol anahtarı, **Şimdi kontrol et** ve mevcut sürüm vardır. İndirme yalnızca **Şimdi güncelle** seçilince başlar.
 
-> Exe imzasız olduğu için Windows SmartScreen uyarı gösterebilir. **Daha fazla bilgi → Yine de çalıştır** seçin.
+> Kurulum dosyaları imzasız olduğu için Windows SmartScreen uyarı gösterebilir. **Daha fazla bilgi → Yine de çalıştır** seçin.
 
 ## Hızlı başlangıç
 
@@ -163,11 +164,12 @@ dotnet publish src\Stemline.App\Stemline.App.csproj -c Release -r win-x64 --self
 
 Hepsini sırayla yapmak için: `.\build.ps1` (Linux: `./build.sh`; arayüz testleri için `libfontconfig1` gerekir, yoksa `SKIP_UI_TESTS=1 ./build.sh`).
 
-GitHub Actions **Build** iş akışı her `main` push'unda iki test projesini çalıştırır ve `Stemline.exe` dosyasını `Stemline-win-x64` iş akışı artifact'i olarak yükler.
+GitHub Actions **Build** iş akışı her `main` push'unda iki test projesini çalıştırır, Windows ve Linux uygulamalarını yayınlar ve Rust kurulumlarını `installer-windows` ile `installer-linux` işlerinde üretir. Her push'ta yüklenen artifact'ler: `Stemline-win-x64` (zip), `Stemline-win-x64-exe`, `Stemline-setup-windows` (`stemline-setup.exe`), `Stemline-linux-app`, `Stemline-linux-x64` (tar.gz), `Stemline-linux-deb`. Release işi yalnızca commit mesajı `[release v1.5.0]` içerirse çalışır.
 
 Proje yapısı:
 
-- `src/Stemline.Core`: API istemcisi, ayarlar, yerelleştirme, model kataloğu, preset deposu ve içe/dışa aktarma, işlem hattı, çıktı düzeni, checkpoint
+- `src/Stemline.Core`: API istemcisi, ayarlar, yerelleştirme, model kataloğu, preset deposu ve içe/dışa aktarma, işlem hattı, çıktı düzeni, checkpoint, güncelleyici (GitHub Releases, SHA256, uygulama helper'ı)
+- `installer/`: Rust/egui kurulum sihirbazı (`stemline-setup`), Windows payload footer betiği (`SLSETUP1`), Linux `install.sh` ve tar.gz/.deb paketleme
 - `src/Stemline.App`: Avalonia 11 masaüstü arayüzü
 - `tests/Stemline.Core.Tests`: çekirdek/API/preset/çıktı düzeni testleri
 - `tests/Stemline.UiSmokeTests`: başsız arayüz ve ekran görüntüsü testleri

@@ -363,6 +363,7 @@ public sealed partial class MainViewModel
         IsAboutOpen = false;
         IsPresetsOpen = true;
         IsOverlayOpen = true;
+        CloseUpdatePrompt();
         PresetError = "";
         LoadDraft(SelectedPreset?.Preset);
         if (!_catalogLoaded) _ = LoadCatalogAsync(force: false);
@@ -904,6 +905,7 @@ public sealed partial class MainViewModel
         IsPresetsOpen = false;
         IsGraphEditorOpen = true;
         IsOverlayOpen = true;
+        CloseUpdatePrompt();
         if (!_catalogLoaded) _ = LoadCatalogAsync(false);
     }
 
@@ -939,6 +941,7 @@ public sealed partial class MainViewModel
         IsSettingsOpen = false;
         IsPathOpen = false;
         IsPresetsOpen = IsOverlayOpen;
+        MaybeShowPendingUpdatePrompt();
     }
 
     /// <summary>Editördeki kaydet düğmesi. Geçersiz grafik kaydedilmez; lineer dönüşümde bir kez onay ister.</summary>

@@ -1,0 +1,27 @@
+[package]
+name = "stemline-setup"
+version = "1.5.0"
+edition = "2021"
+authors = ["QuityRolled"]
+description = "Stemline installer (Windows setup.exe / Linux setup)"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "stemline-setup"
+path = "src/main.rs"
+
+[lib]
+name = "stemline_setup"
+path = "src/lib.rs"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

@@ -99,9 +99,13 @@ public sealed partial class MainViewModel : ObservableObject
         PipelineRunner runner,
         Func<string, string?>? readEnvironment = null,
         PresetStore? presetStore = null,
-        Func<CancellationToken, Task<CatalogResult>>? catalogLoader = null)
+        Func<CancellationToken, Task<CatalogResult>>? catalogLoader = null,
+        UpdateService? updater = null,
+        Func<DateTimeOffset>? clock = null,
+        Action<UpdateRestartRequest>? updateRestart = null)
     {
         _settingsStore = settingsStore;
+        InitUpdates(updater, clock, updateRestart);
         _presetStore = presetStore ?? new PresetStore(settingsStore.DirectoryPath, "presets.json");
         _catalogLoader = catalogLoader ?? (ct => ModelCatalog.LoadAsync(null, null, ct));
         _api = api;
@@ -209,6 +213,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(SongCountText));
         OnPropertyChanged(nameof(SummaryText));
         RefreshPresetLocalization();
+        RefreshUpdateLocalization();
         UpdatePipeline();
     }
 
@@ -250,6 +255,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         UpdatePipeline();
         NotifyQueueState();
+        StartAutoUpdateCheck();
         return Task.CompletedTask;
     }
 
@@ -770,6 +776,9 @@ public sealed partial class MainViewModel : ObservableObject
         DraftTimeout = _settings.TimeoutSeconds;
         DraftOutputFolder = _settings.OutputFolder;
         DraftCleanTemps = _settings.CleanTempsAfterRun;
+        DraftAutoUpdateCheck = _settings.AutoUpdateCheck;
+        SettingsUpdateStatus = "";
+        _settingsUpdateIsError = false;
         IsApiKeyRevealed = false;
         OnPropertyChanged(nameof(ExistingKeyHint));
         SettingsError = "";
@@ -830,6 +839,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsAboutOpen = false;
         SettingsError = "";
         PathDialogError = "";
+        MaybeShowPendingUpdatePrompt();
     }
 
     public bool SaveSettings()
@@ -876,6 +886,8 @@ public sealed partial class MainViewModel : ObservableObject
             OutputFolder = folder,
             Language = _selectedLanguage.Code,
             CleanTempsAfterRun = DraftCleanTemps,
+            AutoUpdateCheck = DraftAutoUpdateCheck,
+            LastUpdateCheckUtc = _settings.LastUpdateCheckUtc,
         };
         updated.Normalize();
 

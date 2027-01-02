@@ -2,14 +2,28 @@
 
 # Stemline — kurulum ve kullanım dokümanı
 
-Stemline taşınabilir bir Windows 10/11 masaüstü uygulamasıdır. MVSep API'sini kullanarak MVSep'in canlı model listesinden kurduğunuz zincirlerle şarkıları ayırır. Stemline, VokalEdit marka ailesinin ikinci uygulamasıdır (mavi → yeşil kimlik); üst bardaki **Hakkında** düğmesi sürümü ve lisansı gösterir.
+Stemline Windows 10/11 ve Linux için bir masaüstü uygulamasıdır. MVSep API'sini kullanarak MVSep'in canlı model listesinden kurduğunuz zincirlerle şarkıları ayırır. Stemline, VokalEdit marka ailesinin ikinci uygulamasıdır (mavi → yeşil kimlik); üst bardaki **Hakkında** düğmesi sürümü ve lisansı gösterir.
 
 ## 1. Kurulum
 
-1. [En son sürüm](https://github.com/QuityRolled/Stemline/releases/latest) sayfasından `Stemline.exe` dosyasını indirin.
-2. Tek exe dosyasını istediğiniz yere koyun (örneğin `C:\Araçlar\Stemline\Stemline.exe`). Kurulum ve .NET çalışma zamanı gerekmez.
-3. Çift tıklayarak açın. Windows SmartScreen imzasız uygulama uyarısı verirse **Daha fazla bilgi → Yine de çalıştır** seçin.
-4. Yönetici izni gerekmez. Ayarlar ve presetler kullanıcı başına `%APPDATA%\Stemline\` altında tutulur.
+**Windows (v1.5.0)**
+
+1. [En son sürüm](https://github.com/QuityRolled/Stemline/releases/latest) sayfasından `stemline-setup.exe` dosyasını indirin.
+2. Çalıştırın. Kurulum sihirbazında İngilizce/Türkçe dil seçimi, hedef klasör (varsayılan `%LOCALAPPDATA%\Stemline`), masaüstü/Başlat menüsü kısayolları ve **Kurulumdan sonra Stemline'ı başlat** seçeneği vardır. Kullanıcı başına kurulur; yönetici izni gerekmez.
+3. Windows SmartScreen imzasız uygulama uyarısı verirse **Daha fazla bilgi → Yine de çalıştır** seçin.
+4. Kurulum istemeyenler için `Stemline-win-x64.zip` içindeki `Stemline.exe` taşınabilir olarak çalışır.
+
+**Linux (v1.5.0)**
+
+1. `Stemline-linux-x64.tar.gz` dosyasını indirip çıkarın.
+2. `./Stemline-linux-x64/install.sh` betiğini çalıştırın. Aynı Rust kurulum sihirbazı açılır (varsayılan `~/.local/share/Stemline`); uygulama menüsü girişi ve masaüstü başlatıcısı oluşturabilir. Sessiz: `./install.sh --silent --dir ~/.local/share/Stemline --no-launch`.
+3. Ya da `Stemline-linux-amd64.deb` paketini `sudo apt install ./Stemline-linux-amd64.deb` ile kurun.
+
+Ayarlar ve presetler Windows'ta `%APPDATA%\Stemline\`, Linux'ta `~/.config/Stemline` ve `~/.local/share/Stemline` altında tutulur.
+
+### Güncellemeler
+
+Stemline, **Ayarlar → Güncellemeler → Güncellemeleri otomatik kontrol et** açıkken GitHub Releases (`QuityRolled/Stemline`) adresini günde bir kez sessizce kontrol eder. Yeni sürüm varsa sürüm numarası ve notlarla **Şimdi güncelle** / **Sonra** penceresi gösterilir. **Şimdi güncelle** seçilmeden hiçbir şey indirilmez; indirme bitince **Yeniden başlat** güncellemeyi uygular (SHA256 doğrulamalı). X ve Esc pencereyi kapatır. Çalışan iş veya kaydedilmemiş değişiklik varsa Stemline önce uyarır. **Şimdi kontrol et** anında kontrol eder ve mevcut sürümü gösterir.
 
 ## 2. API anahtarı
 

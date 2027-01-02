@@ -331,8 +331,91 @@
       </Grid>
     </Grid>
 
+    <!-- Güncelleme penceresi: modal katmanın ALTINDA kalır; kaydetme/onay diyaloglarını kilitlemez. -->
+    <Grid x:Name="UpdatePromptPanel" IsVisible="{Binding IsUpdatePromptOpen}" Background="#99080c16" ZIndex="10">
+      <Border Width="600"
+              MaxHeight="760"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="#151c2e"
+              BorderBrush="#26314c"
+              BorderThickness="1"
+              CornerRadius="24"
+              Padding="28,22"
+              BoxShadow="0 24 70 0 #B3000000">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Image Source="/Assets/se-256.png" Width="38" Height="38" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Loc.UpdateTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
+              <TextBlock Text="{Binding UpdateVersionLine}" FontSize="12" Foreground="#9fd0f5" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="UpdateCloseButton" Grid.Column="2" Classes="rowx" Content="×" Click="CloseUpdate_Click" VerticalAlignment="Top"
+                    ToolTip.Tip="{Binding Loc.Close}" />
+          </Grid>
+          <Image Source="/Assets/stemline-banner.png" Height="54" HorizontalAlignment="Center" Stretch="Uniform" />
+          <Border Height="1" Background="#1f293f" />
+
+          <Border IsVisible="{Binding HasUpdateWarning}" Background="#2f2a1c" BorderBrush="#665527" BorderThickness="1" CornerRadius="12" Padding="12,9">
+            <TextBlock Text="{Binding UpdateWarningText}" Foreground="#ffe6a8" FontSize="11.5" TextWrapping="Wrap" />
+          </Border>
+
+          <!-- Yeni sürüm mevcut: indirme yalnızca "Şimdi güncelle" ile başlar -->
+          <StackPanel IsVisible="{Binding IsUpdateAvailableView}" Spacing="9">
+            <TextBlock Text="{Binding Loc.UpdateNotesTitle}" FontSize="11.5" FontWeight="SemiBold" Foreground="#cbd5ee" />
+            <Border Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="12" Padding="12,10">
+              <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <TextBlock Text="{Binding UpdateNotesText}" FontSize="11.5" Foreground="#b8c3de" TextWrapping="Wrap" LineHeight="18" />
+              </ScrollViewer>
+            </Border>
+            <TextBlock Text="{Binding Loc.UpdateDownloadHint}" FontSize="10.5" Foreground="#8390b0" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+              <Button Classes="soft" Content="{Binding Loc.UpdateLater}" Click="CloseUpdate_Click" MinHeight="44" Padding="22,10" />
+              <Button x:Name="UpdateNowButton" Classes="primary" Click="UpdateNow_Click" MinHeight="44" Padding="26,10">
+                <TextBlock Text="{Binding Loc.UpdateNow}" Foreground="#0C1A26" FontWeight="Bold" FontSize="13" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- İndiriliyor -->
+          <StackPanel IsVisible="{Binding IsUpdateDownloadingView}" Spacing="10">
+            <TextBlock Text="{Binding Loc.UpdateDownloading}" FontSize="14" FontWeight="SemiBold" Foreground="#f2f5ff" />
+            <ProgressBar Classes="slim" Minimum="0" Maximum="100" Value="{Binding UpdateProgress}" />
+            <TextBlock Text="{Binding UpdateProgressText}" FontSize="11.5" Foreground="#9fb0d6" />
+            <TextBlock Text="{Binding Loc.UpdateDownloadHint}" FontSize="10.5" Foreground="#8390b0" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <!-- İndirildi: yeniden başlat -->
+          <StackPanel IsVisible="{Binding IsUpdateReadyView}" Spacing="9">
+            <TextBlock Text="{Binding Loc.UpdateReady}" FontSize="16" FontWeight="SemiBold" Foreground="#8FEEC4" />
+            <TextBlock Text="{Binding Loc.UpdateReadyHint}" FontSize="12" Foreground="#b8c3de" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+              <Button Classes="soft" Content="{Binding Loc.UpdateLater}" Click="CloseUpdate_Click" MinHeight="44" Padding="22,10" />
+              <Button x:Name="UpdateRestartButton" Classes="primary" Click="UpdateRestart_Click" MinHeight="44" Padding="26,10">
+                <TextBlock Text="{Binding Loc.UpdateRestart}" Foreground="#0C1A26" FontWeight="Bold" FontSize="13" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Hata -->
+          <StackPanel IsVisible="{Binding IsUpdateErrorView}" Spacing="9">
+            <TextBlock Text="{Binding Loc.UpdateError}" FontSize="16" FontWeight="SemiBold" Foreground="#ffb4ba" />
+            <Border Background="#3a1f2a" BorderBrush="#703246" BorderThickness="1" CornerRadius="12" Padding="12,9">
+              <TextBlock Text="{Binding UpdateErrorText}" Foreground="#ffb4ba" FontSize="11.5" TextWrapping="Wrap" />
+            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+              <Button Classes="soft" Content="{Binding Loc.UpdateLater}" Click="CloseUpdate_Click" MinHeight="44" Padding="22,10" />
+              <Button Classes="primary" Click="UpdateNow_Click" MinHeight="44" Padding="26,10">
+                <TextBlock Text="{Binding Loc.UpdateRetry}" Foreground="#0C1A26" FontWeight="Bold" FontSize="13" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
     <!-- Modal katmanı: ayarlar ve dosya yolu -->
-    <Grid IsVisible="{Binding IsOverlayOpen}" Background="#C0080c16">
+    <Grid IsVisible="{Binding IsOverlayOpen}" Background="#C0080c16" ZIndex="30">
       <!-- Ayarlar -->
       <Border IsVisible="{Binding IsSettingsOpen}"
               Width="680"
@@ -430,6 +513,31 @@
                           Content="{Binding Loc.CleanTempsLabel}"
                           FontSize="12" FontWeight="SemiBold" Foreground="#cbd5ee" />
                 <TextBlock Text="{Binding Loc.CleanTempsHint}" FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+
+            <Border Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="14" Padding="14,11" Margin="0,2,0,0">
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Loc.UpdateSectionTitle}" FontSize="13" FontWeight="SemiBold" Foreground="#f2f5ff" />
+                    <TextBlock Text="{Binding Loc.UpdateSectionSubtitle}" FontSize="10.5" Foreground="#8390b0" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Button x:Name="CheckUpdatesButton" Grid.Column="1" Classes="soft" Content="{Binding CheckNowButtonText}" Click="CheckUpdates_Click"
+                          IsEnabled="{Binding CanCheckUpdates}" Padding="15,7" MinHeight="36" FontSize="11.5" VerticalAlignment="Center" />
+                </Grid>
+                <Border Height="1" Background="#1c263c" Margin="0,2" />
+                <CheckBox IsChecked="{Binding DraftAutoUpdateCheck, Mode=TwoWay}"
+                          Content="{Binding Loc.UpdateAutoLabel}"
+                          FontSize="12" FontWeight="SemiBold" Foreground="#cbd5ee" />
+                <TextBlock Text="{Binding Loc.UpdateAutoHint}" FontSize="10.5" Foreground="#8390b0" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+                  <TextBlock Text="{Binding CurrentVersionText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#cbd5ee" VerticalAlignment="Center" />
+                  <Ellipse Grid.Column="1" Width="7" Height="7" Fill="#3EE08F" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Text="{Binding SettingsUpdateStatus}" IsVisible="{Binding HasSettingsUpdateStatus}"
+                           Foreground="{Binding SettingsUpdateBrush}" FontSize="11.5" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
 

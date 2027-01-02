@@ -10,3 +10,5 @@ artifacts/*
 .idea/
 TestResults/
 *.tmp
+installer/target/
+target/
