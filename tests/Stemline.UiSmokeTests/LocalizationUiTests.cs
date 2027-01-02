@@ -43,6 +43,7 @@ public sealed class LocalizationUiTests
             Assert.Equal(AppLanguage.English, L.Language);
             Assert.Equal("en", vm.SelectedLanguage.Code);
             Assert.Equal("Stemline", window.Title);
+            Assert.Equal("About", vm.Loc.AboutButton);
             Assert.Equal("Key read from Secret", vm.SecretStatusText);
             Assert.Contains("Stemline is ready.", vm.LogText);
             Assert.Contains("API key: read from the settings file", vm.LogText);
@@ -72,6 +73,7 @@ public sealed class LocalizationUiTests
             Assert.Equal("Ayarlar", vm.Loc.SettingsButton);
             Assert.Equal("Bağlantı ve API ayarları", vm.Loc.SettingsTitle);
             Assert.Equal("Stemline", vm.Loc.AppTitle);
+            Assert.Equal("Hakkında", vm.Loc.AboutButton);
             Assert.Contains("MVSep API anahtarı", vm.Loc.ApiKeyLabel);
 
             // Seçim settings.json içinde kalıcıdır; anahtar düz metin olarak yazılmaz.

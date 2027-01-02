@@ -194,9 +194,23 @@ public sealed class MainWindowPreviewTests
             Assert.NotNull(secretChip);
             Assert.True(secretChip!.IsVisible);
 
-            var frame = window.CaptureRenderedFrame();
+            var             frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
             frame!.Save(Path.Combine(artifacts, "ui-main.png"));
+
+            // Hakkında penceresi marka banner'ını gösterir.
+            vm.OpenAbout();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsAboutOpen);
+            Assert.Equal("About", vm.Loc.AboutButton);
+            Assert.Contains("1.4.0", vm.Loc.AboutVersion);
+            Assert.NotEmpty(vm.Loc.AboutBrandNote);
+            frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            frame!.Save(Path.Combine(artifacts, "ui-about.png"));
+            vm.CloseOverlay();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(vm.IsAboutOpen);
 
             // Ayarlar + bağlantı testi görünümü; Secret tanımlıyken alan kilitli olmalı.
             vm.OpenSettings();
