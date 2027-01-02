@@ -36,12 +36,12 @@ public sealed record UpdateDownloadProgress(long BytesReceived, long TotalBytes)
 public sealed record UpdateRestartRequest(string StagingDir, string TargetDir);
 
 /// <summary>
-/// GitHub Releases (QuityRolled/Stemline) güncelleme kontrolü, indirme ve SHA256 doğrulaması.
+/// GitHub Releases (Phontonics/Stemline) güncelleme kontrolü, indirme ve SHA256 doğrulaması.
 /// İndirme yalnızca çağıran kullanıcı onayından sonra <see cref="DownloadAsync"/> ile başlar.
 /// </summary>
 public class UpdateService
 {
-    public const string DefaultReleaseApiUrl = "https://api.github.com/repos/QuityRolled/Stemline/releases/latest";
+    public const string DefaultReleaseApiUrl = "https://api.github.com/repos/Phontonics/Stemline/releases/latest";
     public const string WindowsAssetName = "Stemline-win-x64.zip";
     public const string LinuxAssetName = "Stemline-linux-x64.tar.gz";
     public const string ChecksumsAssetName = "SHA256SUMS";

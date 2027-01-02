@@ -8,7 +8,7 @@ Stemline Windows 10/11 ve Linux için bir masaüstü uygulamasıdır. MVSep API'
 
 **Windows (v1.5.0)**
 
-1. [En son sürüm](https://github.com/QuityRolled/Stemline/releases/latest) sayfasından `stemline-setup.exe` dosyasını indirin.
+1. [En son sürüm](https://github.com/Phontonics/Stemline/releases/latest) sayfasından `stemline-setup.exe` dosyasını indirin.
 2. Çalıştırın. Kurulum sihirbazında İngilizce/Türkçe dil seçimi, hedef klasör (varsayılan `%LOCALAPPDATA%\Stemline`), masaüstü/Başlat menüsü kısayolları ve **Kurulumdan sonra Stemline'ı başlat** seçeneği vardır. Kullanıcı başına kurulur; yönetici izni gerekmez.
 3. Windows SmartScreen imzasız uygulama uyarısı verirse **Daha fazla bilgi → Yine de çalıştır** seçin.
 4. Kurulum istemeyenler için `Stemline-win-x64.zip` içindeki `Stemline.exe` taşınabilir olarak çalışır.
@@ -23,7 +23,7 @@ Ayarlar ve presetler Windows'ta `%APPDATA%\Stemline\`, Linux'ta `~/.config/Steml
 
 ### Güncellemeler
 
-Stemline, **Ayarlar → Güncellemeler → Güncellemeleri otomatik kontrol et** açıkken GitHub Releases (`QuityRolled/Stemline`) adresini günde bir kez sessizce kontrol eder. Yeni sürüm varsa sürüm numarası ve notlarla **Şimdi güncelle** / **Sonra** penceresi gösterilir. **Şimdi güncelle** seçilmeden hiçbir şey indirilmez; indirme bitince **Yeniden başlat** güncellemeyi uygular (SHA256 doğrulamalı). X ve Esc pencereyi kapatır. Çalışan iş veya kaydedilmemiş değişiklik varsa Stemline önce uyarır. **Şimdi kontrol et** anında kontrol eder ve mevcut sürümü gösterir.
+Stemline, **Ayarlar → Güncellemeler → Güncellemeleri otomatik kontrol et** açıkken GitHub Releases (`Phontonics/Stemline`) adresini günde bir kez sessizce kontrol eder. Yeni sürüm varsa sürüm numarası ve notlarla **Şimdi güncelle** / **Sonra** penceresi gösterilir. **Şimdi güncelle** seçilmeden hiçbir şey indirilmez; indirme bitince **Yeniden başlat** güncellemeyi uygular (SHA256 doğrulamalı). X ve Esc pencereyi kapatır. Çalışan iş veya kaydedilmemiş değişiklik varsa Stemline önce uyarır. **Şimdi kontrol et** anında kontrol eder ve mevcut sürümü gösterir.
 
 ## 2. API anahtarı
 

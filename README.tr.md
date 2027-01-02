@@ -1,27 +1,88 @@
-<p align="center"><img src="logo/se-128.png" width="88" alt="Stemline logosu"></p>
+<div align="center">
+
+<img src="logo/stemline-banner.png" alt="Stemline" width="420">
+
+<img src="logo/se-256.png" alt="Stemline logosu" width="96" height="96">
 
 # Stemline
 
-MVSep API'siyle özel vokal ayrım zincirleri kuran bağımsız bir Windows 10/11 masaüstü uygulaması. MVSep'in canlı model listesinden model seçin, add_opt seçeneklerini ayarlayın, zincirleri preset olarak kaydedin, hızlı slotlardan çalıştırın ve MVSep grafik JSON'u olarak paylaşın.
+© 2027-2028 QuityRolled
 
-![Ana pencere](artifacts/ui-main.png)
+**Bağımsız açık kaynaklı vokal ayrım uygulaması — Windows ve Linux için .NET 8 ve Avalonia ile yazıldı.**
+[![Sürüm](https://img.shields.io/github/v/release/Phontonics/Stemline?label=s%C3%BCr%C3%BCm&color=3FA9FF&style=flat-square)](https://github.com/Phontonics/Stemline/releases)
+[![Lisans](https://img.shields.io/badge/lisans-MIT-0e1320?style=flat-square)](LICENSE)
+[![Derleme](https://img.shields.io/github/actions/workflow/status/Phontonics/Stemline/build.yml?branch=main&style=flat-square)](https://github.com/Phontonics/Stemline/actions/workflows/build.yml)
+[![Platformlar](https://img.shields.io/badge/platformlar-Windows%20x64%20%7C%20Linux%20x64-3EE08F?style=flat-square)](#indirme)
+![.NET](https://img.shields.io/badge/.NET-8.0-3FA9FF?style=flat-square)
+[![English](https://img.shields.io/badge/README-English-98A4C2?style=flat-square)](README.md)
+
+[İndirme](#indirme) · [Özellikler](#özellikler) · [Değişiklik kaydı](CHANGELOG.md)
+
+</div>
+
+## Genel bakış
+
+Stemline bağımsız bir vokal ayrım uygulamasıdır. Şarkıları vokal, instrumental ve diğer stemlere ayıran insanlar için ücretsiz, açık kaynak bir masaüstü uygulamasıdır. MVSep'in canlı model kataloğundan zincirler kurar, bunları preset veya grafik preseti olarak kaydeder ve hızlı slotlardan çalıştırırsınız. Windows x64 ve Linux x64 üzerinde çalışır, kendi MVSep API anahtarınızı kullanır ve .NET kurulumu gerektirmez. Kaynak kodu MIT lisansıyla açıktır.
+
+## Özellikler
+
+### Ayrım
+
+- MVSep API'siyle özel vokal ayrım zincirleri kurun. MVSep'in canlı model listesinden (şu an 141 model, kategoriye göre gruplu) model seçin ve her modelin add_opt seçeneklerini ayarlayın.
+- Varsayılan **Standart vokal zinciri**: Demucs4 HT → DeEffect → Clean Vocals. 1. adım giriş ayrımıdır; sonraki her adım önceki adımın çıktısını girdi alır.
+- **Şarkı ekle** ile dosya ekleyin, dosyaları pencereye sürükleyin veya dosya yolu yapıştırın. Desteklenen biçimler: MP3, WAV, FLAC, OGG, WEBM, M4A, AAC, MP4.
+- Şarkılar sırayla işlenir; ilerleme ve ham log gösterilir. İş yarıda kalırsa **Kaldığın yerden devam et** tamamlanan adımları atlar ve yarım kalan MVSep işini sürdürür.
+- Ayarlar'dan sunucu (varsayılan Global otomatik yönlendirme), istek zaman aşımı ve çıktı klasörü seçilir. Model listesi önbelleğe alınır; ağ başarısız olursa dahili listeye düşer.
+
+### Presetler
+
+- **Preset maker:** adımları sırayla ekleyin. Her adım bir model, add_opt seçenekleri ve çıktı biçimidir (WAV 16-bit veya FLAC 16-bit). Kaydetme, yeniden adlandırma, kopyalama, silme, sıralama ve yeni kaydetme vardır.
+- **Hızlı slotlar 1–9:** boş slota tıklamak seçili preseti atar. Dolu slota tıklamak o preseti seçip kuyruğu başlatır.
+- Presetler ve slotlar `%APPDATA%\Stemline\presets.json` içinde saklanır.
+- Presetler MVSep grafik JSON dosyalarıyla paylaşılır. Stemline, MVSep web preset editörünün kullandığı biçimin aynısını içe ve dışa aktarır; MVSep `preset_id` bağlantılarını da kabul eder. Eski `stemline-preset` adım dosyaları hâlâ içe aktarılır.
+
+### Grafik editörü
+
+- Her grafik presetinin ve her lineer presetinin bir **Düzenle** düğmesi vardır; görsel düğüm editörünü açar. Editör MVSep grafik v1 JSON'unu okur ve yazar; **JSON dışa aktar** dosyası MVSep editöründe ve Stemline'da yeniden açılabilir.
+- Düğüm tipleri: `input`, `algorithm`, `ensemble` ve `output`. Paralel dallar bağımlılık sırasıyla çalışır; `ensemble` düğümü girişleri örnek örnek ağırlıklı ortalama ile 16-bit WAV'a birleştirir.
+- Noktalı ızgaralı tuval, yakınlaştırma, kaydırma, düğüm taşıma, kutu seçimi, düğüm ekleme, port bağlama, Delete, geri/ileri, kopyala/yapıştır. Hatalı düğüm kırmızı şerit gösterir ve grafik kaydedilemez veya çalıştırılamaz.
+- MVSep `preset_id` presetleri salt okunur kalır, çünkü tanımları MVSep'te saklanır.
+
+### Çıktı
+
+- Her şarkı çıktı kökü altında kendi klasörünü alır. Ara adım dosyaları `temps\` içinde `NN - <model>.<uzantı>` adıyla kalır; final `Vocal` ve `Instrumental` dosyaları şarkı klasöründe olur.
+- Grafik presetlerde her `output` düğümü `<etiket>.<uzantı>` olarak yazılır (örneğin `vocals.wav`).
+- Aynı adlı ikinci şarkı `(2)`, `(3)`… alır; mevcut klasörlerin üzerine yazılmaz.
+- **Ayarlar → Başarılı işten sonra temps klasörünü temizle** seçeneği başarılı işten sonra `temps\` klasörünü siler. Varsayılan olarak kapalıdır.
+- Eski sürümlerin düz çıktıları korunur, dokunulmaz.
+
+### Güncellemeler
+
+- Stemline'ın kendi güncelleyicisi vardır. GitHub Releases (`Phontonics/Stemline`) ve SHA256 sağlama toplamını okur, günde bir kez sessizce kontrol eder ve indirmeden veya kurmadan önce sorar.
+- **Ayarlar → Güncellemeler** bölümünde otomatik kontrol anahtarı, **Şimdi kontrol et** ve mevcut sürüm vardır. İndirme yalnızca **Şimdi güncelle** seçilince başlar; ardından **Yeniden başlat** güncellemeyi uygular.
+- Kurulumlar: Windows (`stemline-setup.exe`) ve Linux (`install.sh` ve `.deb`) için Rust/egui kurulum sihirbazı. İngilizce/Türkçe dil seçimi, hedef klasör, kısayollar ve **Kurulumdan sonra Stemline'ı başlat** seçeneği vardır.
 
 ## İndirme
 
-1. [Releases](https://github.com/QuityRolled/Stemline/releases/latest) sayfasını açın.
-2. **Windows:** `stemline-setup.exe` (v1.5.0) dosyasını indirip çalıştırın. İngilizce veya Türkçe dil, kurulum klasörü, kısayollar ve kurulum sonrası Stemline'ı başlatma seçilebilir. .NET kurulumu gerekmez. Kurulum istemeyenler için `Stemline-win-x64.zip` / `Stemline.exe` taşınabilir olarak çalışmaya devam eder.
-3. **Linux:** `Stemline-linux-x64.tar.gz` dosyasını indirin, çıkarın ve `./Stemline-linux-x64/install.sh` betiğini çalıştırın (aynı Rust kurulum sihirbazı). Ya da `Stemline-linux-amd64.deb` paketini paket yöneticinizle kurun.
-4. **Güncelleme:** Stemline, GitHub Releases'i günde bir kez kontrol eder. **Ayarlar → Güncellemeler** bölümünde otomatik kontrol anahtarı, **Şimdi kontrol et** ve mevcut sürüm vardır. İndirme yalnızca **Şimdi güncelle** seçilince başlar.
+Derlemeleri [GitHub Releases](https://github.com/Phontonics/Stemline/releases/latest) sayfasından alın. Her sürüm iki masaüstü paketi sunar:
 
-> Kurulum dosyaları imzasız olduğu için Windows SmartScreen uyarı gösterebilir. **Daha fazla bilgi → Yine de çalıştır** seçin.
+| Platform | Paket | Başlatma |
+| --- | --- | --- |
+| Windows x64 (kurulum) | `stemline-setup.exe` | Sihirbazı çalıştırın. İngilizce veya Türkçe dil, kurulum klasörü, kısayollar ve kurulum sonrası Stemline'ı başlatma seçilir. .NET kurulumu gerekmez. |
+| Windows x64 (taşınabilir) | `Stemline-win-x64.zip` | Zip'i açın ve `Stemline.exe` dosyasını çalıştırın. |
+| Linux x64 (kurulum) | `Stemline-linux-x64.tar.gz` | Arşivi açın ve `./Stemline-linux-x64/install.sh` betiğini çalıştırın. |
+| Linux x64 (.deb) | `Stemline-linux-amd64.deb` | `sudo apt install ./Stemline-linux-amd64.deb` ile kurun. |
 
-## Hızlı başlangıç
+Gerekli tüm dosyalar paketin içindedir. .NET kurmanız gerekmez.
+Kurulum dosyaları imzasız olduğu için Windows SmartScreen uyarı gösterebilir. **Daha fazla bilgi → Yine de çalıştır** seçin.
+MVSep modelleri sizin API anahtarınız ve kredinizle MVSep hizmetinde çalışır.
 
-1. <https://mvsep.com/en/user-api> adresinden API anahtarınızı alın.
-2. Anahtarı `MVSEP_API_KEY` ortam değişkeni olarak tanımlayın (önerilen) veya **Ayarlar → MVSep API anahtarı** alanına yapıştırın. **Bağlantıyı test et** ile doğrulayın.
-3. **Şarkı ekle** ile dosya ekleyin veya dosyaları pencereye sürükleyin.
-4. Bir preset seçin (varsayılan **Standart vokal zinciri**: Demucs4 HT → DeEffect → Clean Vocals) ya da **Presetler** ekranından kendi zincirinizi kurun.
-5. **Ayrımı başlat**'a basın. İş yarıda kalırsa **Kaldığın yerden devam et** tamamlanan adımları atlar ve yarım kalan MVSep işini sürdürür.
+## İlk adımlar
+
+1. <https://mvsep.com/en/user-api> adresinden API anahtarınızı alın. Anahtarı `MVSEP_API_KEY` ortam değişkeni olarak tanımlayın (önerilen) veya **Ayarlar → MVSep API anahtarı** alanına yapıştırın. **Bağlantıyı test et** ile doğrulayın.
+2. **Şarkı ekle** ile şarkı ekleyin veya ses dosyalarını pencereye sürükleyin.
+3. **PRESET** listesinden bir preset seçin ya da **Presetler** ekranından kendi zincirinizi kurun. Varsayılan **Standart vokal zinciri**: Demucs4 HT → DeEffect → Clean Vocals.
+4. **Ayrımı başlat**'a basın. İş yarıda kalırsa **Kaldığın yerden devam et** tamamlanan adımları atlar ve yarım kalan MVSep işini sürdürür.
 
 Kurulum ve kullanım dokümanı: [docs/SETUP.tr.md](docs/SETUP.tr.md).
 
@@ -130,7 +191,7 @@ Varsayılan arayüz dili İngilizcedir. **Ayarlar → Dil** bölümünden **Engl
 | Ana pencere | Preset yöneticisi | Ayarlar |
 |---|---|---|
 | ![Ana](artifacts/ui-main.png) | ![Presetler](artifacts/ui-presets.png) | ![Ayarlar](artifacts/ui-settings.png) |
-| ![Grafik editörü](artifacts/ui-graph-editor.png) | ![Hakkında](artifacts/ui-about.png) | |
+| ![Grafik editörü](artifacts/ui-graph-editor.png) | ![Hakkında](artifacts/ui-about.png) | ![Güncelleme](artifacts/ui-update.png) |
 
 Tüm ekran görüntüleri başsız UI testinin yakaladığı 1920×1080 doğal PNG'lerdir (upscale yok).
 
@@ -184,6 +245,10 @@ Proje yapısı:
 - Grafik presetlerde her algoritma düğümü ayrı bir MVSep işidir (paralel dallar da ayrı işlerdir, Stemline bunları sırayla yürütür) ve her ensemble düğümü bilgisayarınızda yerel olarak hesaplanır.
 - Özel girdi gerektiren MVSep modelleri (matchering hedef/referans, dosya yüklemeyen modeller) katalogda görünür; ancak Stemline tek ses dosyası gönderir, ikinci bir referans dosyası veya dosya yüklemeyen modeller için metin istemi sağlamaz.
 
-## Lisans
+## Katkı ve lisans
 
-MIT © 2027-2028 QuityRolled. Ayrıntılar: [LICENSE](LICENSE). İngilizce README: [README.md](README.md).
+Hata bildirimleri, düzeltmeler, çeviriler ve öneriler issue ve pull request yoluyla memnuniyetle karşılanır. Değişiklikleri dar tutun ve pull request açmadan önce derlemeyi deneyin. İngilizce ve Türkçe metni eşit tutun.
+
+Stemline MIT lisansıyla yayınlanır; ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
+
+© 2027-2028 QuityRolled

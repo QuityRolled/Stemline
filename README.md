@@ -1,27 +1,82 @@
-<p align="center"><img src="logo/se-128.png" width="88" alt="Stemline logo"></p>
+<div align="center">
+
+<img src="logo/stemline-banner.png" alt="Stemline" width="420">
+
+<img src="logo/se-256.png" alt="Stemline logo" width="96" height="96">
 
 # Stemline
 
-A standalone Windows 10/11 desktop app that builds custom vocal-separation chains from the MVSep API. Pick any model from MVSep's live catalogue, add your own add_opt options, save chains as presets, run them from quick slots, and exchange presets with MVSep's web preset editor as graph JSON files.
+© 2027-2028 QuityRolled
 
-![Main window](artifacts/ui-main.png)
+**Independent open-source vocal separation app — Windows and Linux, built with .NET 8 and Avalonia.**
+[![Release](https://img.shields.io/github/v/release/Phontonics/Stemline?label=release&color=3FA9FF&style=flat-square)](https://github.com/Phontonics/Stemline/releases)
+[![Licence](https://img.shields.io/badge/licence-MIT-0e1320?style=flat-square)](LICENSE)
+[![Build](https://img.shields.io/github/actions/workflow/status/Phontonics/Stemline/build.yml?branch=main&style=flat-square)](https://github.com/Phontonics/Stemline/actions/workflows/build.yml)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-3EE08F?style=flat-square)](#download)
+![.NET](https://img.shields.io/badge/.NET-8.0-3FA9FF?style=flat-square)
+[![Türkçe](https://img.shields.io/badge/README-T%C3%BCrk%C3%A7e-3FA9FF?style=flat-square)](README.tr.md)
+
+[Download](#download) · [Features](#features) · [Changelog](CHANGELOG.md)
+
+</div>
+
+## Overview
+Stemline is an independent vocal separation app. It is a free, open-source desktop app for people who split songs into vocals, instrumental and other stems. You build chains from MVSep's live model catalogue, save them as presets or graph presets, and run them from quick slots. It runs on Windows x64 and Linux x64, uses your own MVSep API key, and needs no .NET install. The source is open under the MIT licence.
+
+## Features
+
+### Separation
+- Build custom vocal-separation chains from the MVSep API. Pick any model from MVSep's live catalogue (currently 141 models, grouped by category) and set each model's add_opt options.
+- The default **Standard vocal chain** is Demucs4 HT → DeEffect → Clean Vocals. Step 1 is the input separation; each later step takes the previous step's output as its input.
+- Add songs with **Add songs**, drag files onto the window or paste a file path. Supported: MP3, WAV, FLAC, OGG, WEBM, M4A, AAC, MP4.
+- Songs run one after another with progress and the raw log. If a job stops, **Resume** skips finished steps and continues the unfinished MVSep job.
+- Choose the server (default Global is automatic routing), request timeout and output folder in Settings. The model list is cached and falls back to a built-in list when the network fails.
+
+### Presets
+- **Preset maker:** add steps in order. Each step is a model, its add_opt options and an output format (WAV 16-bit or FLAC 16-bit). Save, rename, copy, delete, reorder and save as new.
+- **Quick slots 1–9:** click an empty slot to assign the selected preset. Click a filled slot to select that preset and start the queue.
+- Presets and slots are stored in `%APPDATA%\Stemline\presets.json`.
+- Presets are exchanged as MVSep graph JSON files. Stemline imports and exports the same format as MVSep's web preset editor, and also accepts MVSep `preset_id` links. Older `stemline-preset` step files still import.
+
+### Graph editor
+- Every graph preset and every linear preset has an **Edit** button that opens the visual node editor. It reads and writes MVSep graph v1 JSON, so **Export JSON** opens in MVSep's editor and in Stemline again.
+- Node types: `input`, `algorithm`, `ensemble` and `output`. Parallel branches run in dependency order; an `ensemble` node mixes its inputs sample by sample as a weighted average into a 16-bit WAV.
+- Canvas with dotted grid, zoom, pan, drag-move, selection box, add nodes, connect ports, Delete, undo/redo, copy/paste. A node with an error shows a red strip and the graph cannot be saved or run.
+- MVSep `preset_id` presets stay read-only because their definition is stored on MVSep.
+
+### Output
+- Every song gets its own folder under the output root. Intermediate step files stay in `temps\` as `NN - <model>.<ext>`; final `Vocal` and `Instrumental` files sit in the song folder.
+- Graph presets write each `output` node as `<label>.<ext>` (for example `vocals.wav`).
+- A second song with the same name gets `(2)`, `(3)`…; existing folders are never overwritten.
+- **Settings → Delete temps folder after a successful run** removes `temps\` after a successful job. It is off by default.
+- Legacy flat outputs from older versions are left untouched.
+
+### Updates
+- Stemline has its own updater. It reads GitHub Releases (`Phontonics/Stemline`) and the SHA256 checksum, checks once a day silently, and asks before it downloads or installs an update.
+- **Settings → Updates** has the automatic check toggle, **Check now** and the current version. Downloads start only after you choose **Update now**; **Restart** then applies the update.
+- Installers: a Rust/egui setup wizard for Windows (`stemline-setup.exe`) and Linux (`install.sh` and `.deb`). It has English/Türkçe language choice, a target folder, shortcuts and **Launch Stemline after install**.
 
 ## Download
 
-1. Open the [Releases](https://github.com/QuityRolled/Stemline/releases/latest) page.
-2. **Windows:** download `stemline-setup.exe` (v1.5.0) and run it. Choose English or Türkçe, the install folder, shortcuts and whether to launch Stemline. No .NET install is needed. The portable `Stemline-win-x64.zip` / `Stemline.exe` still works without installing.
-3. **Linux:** download `Stemline-linux-x64.tar.gz`, extract it and run `./Stemline-linux-x64/install.sh` (the same Rust setup wizard). Or install `Stemline-linux-amd64.deb` with your package manager.
-4. **Updates:** Stemline checks GitHub Releases once a day. **Settings → Updates** has the automatic check toggle, **Check now** and the current version. Downloads start only after you choose **Update now**.
+Get builds from [GitHub Releases](https://github.com/Phontonics/Stemline/releases/latest). Each release provides both desktop packages:
 
-> The installers are unsigned, so Windows SmartScreen may show a warning. Choose **More info → Run anyway**.
+| Platform | Package | Start |
+| --- | --- | --- |
+| Windows x64 (installer) | `stemline-setup.exe` | Run the wizard. Choose English or Türkçe, the install folder, shortcuts and whether to launch Stemline. No .NET install is needed. |
+| Windows x64 (portable) | `Stemline-win-x64.zip` | Unpack the zip and run `Stemline.exe`. |
+| Linux x64 (installer) | `Stemline-linux-x64.tar.gz` | Unpack the archive and run `./Stemline-linux-x64/install.sh`. |
+| Linux x64 (.deb) | `Stemline-linux-amd64.deb` | Install with `sudo apt install ./Stemline-linux-amd64.deb`. |
 
-## Quick start
+All required files are inside the package. You do not need to install .NET.
+The installers are unsigned, so Windows SmartScreen may show a warning. Choose **More info → Run anyway**.
+MVSep models run on the MVSep service with your own API key and credits.
 
-1. Get an API key from <https://mvsep.com/en/user-api>.
-2. Set it as the `MVSEP_API_KEY` environment variable (recommended) or paste it in **Settings → MVSep API key**. Use **Test connection** to verify it.
-3. Add songs with **Add songs** or drag files onto the window.
-4. Choose a preset (the default **Standard vocal chain** is Demucs4 HT → DeEffect → Clean Vocals) or create your own in **Presets**.
-5. Press **Start separation**. If a job stops, **Resume** skips finished steps and continues the unfinished MVSep job.
+## First steps
+
+1. Get an API key from <https://mvsep.com/en/user-api>. Set it as the `MVSEP_API_KEY` environment variable (recommended) or paste it in **Settings → MVSep API key**. Use **Test connection** to verify it.
+2. Add songs with **Add songs**, or drag audio files onto the window.
+3. Choose a preset in the **PRESET** list, or create your own in **Presets**. The default **Standard vocal chain** is Demucs4 HT → DeEffect → Clean Vocals.
+4. Press **Start separation**. If a job stops, **Resume** skips finished steps and continues the unfinished MVSep job.
 
 See [docs/SETUP.md](docs/SETUP.md) for the full installation and usage guide.
 
@@ -130,7 +185,7 @@ The default UI language is English. Switch between **English** and **Türkçe** 
 | Main window | Preset manager | Settings |
 |---|---|---|
 | ![Main](artifacts/ui-main.png) | ![Presets](artifacts/ui-presets.png) | ![Settings](artifacts/ui-settings.png) |
-| ![Graph editor](artifacts/ui-graph-editor.png) | ![About](artifacts/ui-about.png) | |
+| ![Graph editor](artifacts/ui-graph-editor.png) | ![About](artifacts/ui-about.png) | ![Updates](artifacts/ui-update.png) |
 
 All screenshots are 1920×1080 native PNGs captured by the headless UI test (no upscaling).
 
@@ -184,6 +239,10 @@ Project layout:
 - Graph presets run each algorithm node as a separate MVSep job (parallel branches are still separate jobs, run one after another by Stemline) and each ensemble node locally on your computer.
 - MVSep models with special input needs (matchering target/reference, no-upload models) appear in the catalogue, but Stemline sends one audio file as input and does not provide a second reference file or a text prompt for no-upload models.
 
-## License
+## Contributing and licence
 
-MIT © 2027-2028 QuityRolled. See [LICENSE](LICENSE). Turkish README: [README.tr.md](README.tr.md).
+Bug reports, fixes, translations and feature ideas are welcome through issues and pull requests. Keep changes focused and try the build before you open a pull request. Keep English and Turkish text in sync.
+
+Stemline is released under the MIT licence; see [LICENSE](LICENSE) for details.
+
+© 2027-2028 QuityRolled

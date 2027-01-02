@@ -8,7 +8,7 @@ Stemline is a Windows 10/11 and Linux desktop app. It uses the MVSep API to sepa
 
 **Windows (v1.5.0)**
 
-1. Download `stemline-setup.exe` from the [latest release](https://github.com/QuityRolled/Stemline/releases/latest).
+1. Download `stemline-setup.exe` from the [latest release](https://github.com/Phontonics/Stemline/releases/latest).
 2. Run it. The setup wizard has English/Türkçe language choice, a target folder (default `%LOCALAPPDATA%\Stemline`), desktop/Start menu shortcuts and **Launch Stemline after install**. It installs per user, so no admin rights are needed.
 3. If Windows SmartScreen warns about an unsigned app, choose **More info → Run anyway**.
 4. Portable alternative: `Stemline-win-x64.zip` contains `Stemline.exe`; put it anywhere and run it without installing.
@@ -23,7 +23,7 @@ Settings and presets are stored per user under `%APPDATA%\Stemline\` on Windows 
 
 ### Updates
 
-Stemline checks GitHub Releases (`QuityRolled/Stemline`) once a day silently when **Settings → Updates → Check for updates automatically** is on. When a new version exists, a window shows the version and release notes with **Update now** and **Later**. Nothing is downloaded without **Update now**; after the download finishes, **Restart** applies the update (SHA256-checked). X and Esc close the window. If a job is running or changes are unsaved, Stemline warns first. **Check now** checks immediately and shows the current version.
+Stemline checks GitHub Releases (`Phontonics/Stemline`) once a day silently when **Settings → Updates → Check for updates automatically** is on. When a new version exists, a window shows the version and release notes with **Update now** and **Later**. Nothing is downloaded without **Update now**; after the download finishes, **Restart** applies the update (SHA256-checked). X and Esc close the window. If a job is running or changes are unsaved, Stemline warns first. **Check now** checks immediately and shows the current version.
 
 ## 2. API key
 
