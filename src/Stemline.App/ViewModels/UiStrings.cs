@@ -12,6 +12,11 @@ public sealed class UiStrings : INotifyPropertyChanged
 
     public string AppTitle => L.T("AppTitle");
     public string AppSubtitle => L.T("AppSubtitle");
+    public string AboutButton => L.T("AboutButton");
+    public string AboutTip => L.T("AboutTip");
+    public string AboutVersion => L.T("AboutVersion");
+    public string AboutDescription => L.T("AboutDescription");
+    public string AboutBrandNote => L.T("AboutBrandNote");
     public string Minimize => L.T("Minimize");
     public string Maximize => L.T("Maximize");
     public string Close => L.T("Close");

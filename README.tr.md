@@ -1,3 +1,5 @@
+<p align="center"><img src="logo/se-128.png" width="88" alt="Stemline logosu"></p>
+
 # Stemline
 
 MVSep API'siyle özel vokal ayrım zincirleri kuran bağımsız bir Windows 10/11 masaüstü uygulaması. MVSep'in canlı model listesinden model seçin, add_opt seçeneklerini ayarlayın, zincirleri preset olarak kaydedin, hızlı slotlardan çalıştırın ve MVSep grafik JSON'u olarak paylaşın.
@@ -127,9 +129,13 @@ Varsayılan arayüz dili İngilizcedir. **Ayarlar → Dil** bölümünden **Engl
 | Ana pencere | Preset yöneticisi | Ayarlar |
 |---|---|---|
 | ![Ana](artifacts/ui-main.png) | ![Presetler](artifacts/ui-presets.png) | ![Ayarlar](artifacts/ui-settings.png) |
-| ![Grafik editörü](artifacts/ui-graph-editor.png) | | |
+| ![Grafik editörü](artifacts/ui-graph-editor.png) | ![Hakkında](artifacts/ui-about.png) | |
 
 Tüm ekran görüntüleri başsız UI testinin yakaladığı 1920×1080 doğal PNG'lerdir (upscale yok).
+
+## Marka
+
+Stemline, VokalEdit marka ailesinin ikinci uygulamasıdır ve ortak koyu palet üzerinde kendi mavi → yeşil kimliğini taşır (`#3FA9FF` → `#3EE08F`). Uygulama ikonu, başlık çubuğu, üst bar banner'ı, tüm pencere başlıkları ve **Hakkında** penceresi logoyu gösterir. Marka dosyaları `logo/` altındadır: `stemline-logo.svg`, `stemline-banner.svg`, `se-256.png`, `se-512.png`, `se-1024.png`, `stemline-banner.png`. Windows exe ikonu (`src/Stemline.App/Assets/app.ico`) `se-256.png` dosyasından üretilir.
 
 ## Veri klasörleri
 
@@ -166,6 +172,7 @@ Proje yapısı:
 - `tests/Stemline.Core.Tests`: çekirdek/API/preset/çıktı düzeni testleri
 - `tests/Stemline.UiSmokeTests`: başsız arayüz ve ekran görüntüsü testleri
 - `artifacts/`: 1920×1080 arayüz ekran görüntüleri
+- `logo/`: Stemline logo ve banner dosyaları (SVG + PNG)
 
 ## Notlar ve sınırlar
 

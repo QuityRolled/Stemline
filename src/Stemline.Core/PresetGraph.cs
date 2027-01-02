@@ -303,10 +303,10 @@ public sealed class PresetGraph
             node.Pos = node.Type switch
             {
                 GraphNodeType.Input => [20, 220 + 330 * inp++],
-                GraphNodeType.Algorithm => [220, 160 + 330 * algo++],
-                GraphNodeType.Ensemble => [640, 160 + 330 * ens++],
+                GraphNodeType.Algorithm => [280, 160 + 330 * algo++],
+                GraphNodeType.Ensemble => [660, 160 + 330 * ens++],
                 GraphNodeType.Output => [1180, 120 + 330 * outp++],
-                _ => [220, 160 + 330 * algo++],
+                _ => [280, 160 + 330 * algo++],
             };
         }
     }
@@ -565,7 +565,7 @@ public sealed class PresetGraph
             {
                 Id = $"n{i + 1}",
                 Type = GraphNodeType.Algorithm,
-                Pos = [220 + 300 * i, 160],
+                Pos = [280 + 310 * i, 160],
                 RenderId = step.ModelId,
                 ModelName = step.ModelName,
                 OutputFormat = PresetStep.NormalizeFormat(step.OutputFormat),
@@ -579,7 +579,7 @@ public sealed class PresetGraph
             previous = node.Id;
         }
 
-        var outX = 220 + 300 * steps.Count + 60;
+        var outX = 280 + 310 * steps.Count + 40;
         var vocals = new PresetGraphNode { Id = $"n{steps.Count + 1}", Type = GraphNodeType.Output, Pos = [outX, 120], Label = "Vocal" };
         var instrumental = new PresetGraphNode { Id = $"n{steps.Count + 2}", Type = GraphNodeType.Output, Pos = [outX, 420], Label = "Instrumental" };
         graph.Nodes.Add(vocals);

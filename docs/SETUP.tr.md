@@ -1,6 +1,8 @@
+<img src="../logo/se-128.png" width="64" alt="Stemline">
+
 # Stemline — kurulum ve kullanım dokümanı
 
-Stemline taşınabilir bir Windows 10/11 masaüstü uygulamasıdır. MVSep API'sini kullanarak MVSep'in canlı model listesinden kurduğunuz zincirlerle şarkıları ayırır.
+Stemline taşınabilir bir Windows 10/11 masaüstü uygulamasıdır. MVSep API'sini kullanarak MVSep'in canlı model listesinden kurduğunuz zincirlerle şarkıları ayırır. Stemline, VokalEdit marka ailesinin ikinci uygulamasıdır (mavi → yeşil kimlik); üst bardaki **Hakkında** düğmesi sürümü ve lisansı gösterir.
 
 ## 1. Kurulum
 

@@ -30,8 +30,8 @@ public sealed class PipelineNodeViewModel : ObservableObject
         EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#2c2038"), 0),
-            new GradientStop(Color.Parse("#322431"), 1),
+            new GradientStop(Color.Parse("#142c46"), 0),
+            new GradientStop(Color.Parse("#16323a"), 1),
         },
     };
 
@@ -41,40 +41,40 @@ public sealed class PipelineNodeViewModel : ObservableObject
         EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
         GradientStops =
         {
-            new GradientStop(Color.Parse("#ff7ab6"), 0),
-            new GradientStop(Color.Parse("#ff9f5a"), 1),
+            new GradientStop(Color.Parse("#3FA9FF"), 0),
+            new GradientStop(Color.Parse("#3EE08F"), 1),
         },
     };
 
     private static readonly IBrush ActiveTitle = Brush("#ffffff");
-    private static readonly IBrush ActiveSubtitle = Brush("#ffd3b5");
-    private static readonly IBrush ActiveBadgeBackground = Brush("#4b2a3c");
-    private static readonly IBrush ActiveBadgeForeground = Brush("#ffd0e4");
-    private static readonly IBrush ActiveDot = Brush("#ff7ab6");
+    private static readonly IBrush ActiveSubtitle = Brush("#C2E6FF");
+    private static readonly IBrush ActiveBadgeBackground = Brush("#173a55");
+    private static readonly IBrush ActiveBadgeForeground = Brush("#D6ECFF");
+    private static readonly IBrush ActiveDot = Brush("#3FA9FF");
 
-    private static readonly IBrush DoneBackground = Brush("#15212b");
-    private static readonly IBrush DoneBorder = Brush("#3a8079");
+    private static readonly IBrush DoneBackground = Brush("#11241f");
+    private static readonly IBrush DoneBorder = Brush("#2e9d77");
     private static readonly IBrush DoneTitle = Brush("#f2f5ff");
-    private static readonly IBrush DoneSubtitle = Brush("#8fd6c6");
-    private static readonly IBrush DoneBadgeBackground = Brush("#173a33");
-    private static readonly IBrush DoneBadgeForeground = Brush("#7ee8c1");
-    private static readonly IBrush DoneDot = Brush("#6fe3b2");
+    private static readonly IBrush DoneSubtitle = Brush("#8fdcc0");
+    private static readonly IBrush DoneBadgeBackground = Brush("#123a34");
+    private static readonly IBrush DoneBadgeForeground = Brush("#8FEEC4");
+    private static readonly IBrush DoneDot = Brush("#3EE08F");
 
     private static readonly IBrush ErrorBackground = Brush("#281823");
     private static readonly IBrush ErrorBorder = Brush("#a84a62");
     private static readonly IBrush ErrorTitle = Brush("#ffe2e8");
-    private static readonly IBrush ErrorSubtitle = Brush("#ffb3c0");
+    private static readonly IBrush ErrorSubtitle = Brush("#ffb4ba");
     private static readonly IBrush ErrorBadgeBackground = Brush("#45202c");
-    private static readonly IBrush ErrorBadgeForeground = Brush("#ffb3c0");
-    private static readonly IBrush ErrorDot = Brush("#ff6b81");
+    private static readonly IBrush ErrorBadgeForeground = Brush("#ffb4ba");
+    private static readonly IBrush ErrorDot = Brush("#ff6b78");
 
-    private static readonly IBrush CancelledBackground = Brush("#261f1c");
-    private static readonly IBrush CancelledBorder = Brush("#8a5a3a");
-    private static readonly IBrush CancelledTitle = Brush("#fff0e2");
-    private static readonly IBrush CancelledSubtitle = Brush("#ffc08f");
-    private static readonly IBrush CancelledBadgeBackground = Brush("#3d2c1e");
-    private static readonly IBrush CancelledBadgeForeground = Brush("#ffc08f");
-    private static readonly IBrush CancelledDot = Brush("#ff9f5a");
+    private static readonly IBrush CancelledBackground = Brush("#1a2233");
+    private static readonly IBrush CancelledBorder = Brush("#586a8e");
+    private static readonly IBrush CancelledTitle = Brush("#e8edfb");
+    private static readonly IBrush CancelledSubtitle = Brush("#b8c4de");
+    private static readonly IBrush CancelledBadgeBackground = Brush("#252f47");
+    private static readonly IBrush CancelledBadgeForeground = Brush("#cbd5ee");
+    private static readonly IBrush CancelledDot = Brush("#8fa3c8");
 
     private NodeState _state = NodeState.Idle;
     private string _title = "";

@@ -39,8 +39,8 @@ public sealed class GraphBackdropControl : Control
 public sealed class GraphEdgesControl : Control
 {
     private static readonly IBrush EdgeBrush = new SolidColorBrush(Color.Parse("#7a8fb8"));
-    private static readonly IBrush SelectedBrush = new SolidColorBrush(Color.Parse("#ff7ab6"));
-    private static readonly IBrush WireBrush = new SolidColorBrush(Color.Parse("#ffb27a"));
+    private static readonly IBrush SelectedBrush = new SolidColorBrush(Color.Parse("#3FA9FF"));
+    private static readonly IBrush WireBrush = new SolidColorBrush(Color.Parse("#3EE08F"));
 
     public GraphEditorViewModel? Editor { get; set; }
     public Dictionary<GraphPortViewModel, Point> Anchors { get; } = new();

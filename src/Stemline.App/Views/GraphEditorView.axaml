@@ -16,11 +16,11 @@
           <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphRedo}" Click="Redo_Click" IsEnabled="{Binding CanRedo}" MinHeight="32" Padding="10,5" FontSize="11.5" />
           <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphCopy}" Click="Copy_Click" MinHeight="32" Padding="10,5" FontSize="11.5" />
           <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphPaste}" Click="Paste_Click" MinHeight="32" Padding="10,5" FontSize="11.5" />
-          <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphDelete}" Click="Delete_Click" MinHeight="32" Padding="10,5" FontSize="11.5" Foreground="#ffb3c0" />
+          <Button Classes="quiet" Content="{Binding $parent[Window].DataContext.Loc.GraphDelete}" Click="Delete_Click" MinHeight="32" Padding="10,5" FontSize="11.5" Foreground="#ffb4ba" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <TextBlock Text="{Binding ValidationSummary}" FontSize="11" Foreground="#ffb3c0" IsVisible="{Binding HasErrors}" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ValidationSummary}" />
-          <TextBlock Text="{Binding ValidationSummary}" FontSize="11" Foreground="#7ee8c1" IsVisible="{Binding IsValid}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding ValidationSummary}" FontSize="11" Foreground="#ffb4ba" IsVisible="{Binding HasErrors}" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ValidationSummary}" />
+          <TextBlock Text="{Binding ValidationSummary}" FontSize="11" Foreground="#8FEEC4" IsVisible="{Binding IsValid}" VerticalAlignment="Center" />
         </StackPanel>
       </Grid>
     </Border>
@@ -54,7 +54,7 @@
                         CornerRadius="14" Width="{Binding Width}" BoxShadow="0 10 26 0 #66000000"
                         PointerPressed="NodeCard_PointerPressed">
                   <StackPanel>
-                    <Border x:Name="NodeHeader" Background="#1b2438" CornerRadius="12,12,0,0" Padding="10,8"
+                    <Border x:Name="NodeHeader" Background="{Binding HeaderBrush}" CornerRadius="12,12,0,0" Padding="10,8"
                             PointerPressed="NodeHeader_PointerPressed" PointerMoved="NodeHeader_PointerMoved"
                             PointerReleased="NodeHeader_PointerReleased" Cursor="SizeAll">
                       <Grid ColumnDefinitions="Auto,*,Auto">
@@ -129,7 +129,7 @@
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
                           <TextBlock Text="{Binding WeightTotalText}" FontSize="11" FontWeight="SemiBold" Foreground="#cbd5ee" />
-                          <TextBlock Text="{Binding WeightsInvalidText}" FontSize="10" Foreground="#ff9eab" TextWrapping="Wrap" IsVisible="{Binding WeightInvalid}" />
+                          <TextBlock Text="{Binding WeightsInvalidText}" FontSize="10" Foreground="#ff9aa2" TextWrapping="Wrap" IsVisible="{Binding WeightInvalid}" />
                           <StackPanel Spacing="2">
                             <TextBlock Text="{Binding ModeLabel}" FontSize="10" Foreground="#98a4c2" />
                             <ComboBox ItemsSource="{Binding ModeChoices}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}" HorizontalAlignment="Stretch" FontSize="11">
@@ -180,7 +180,7 @@
         </Canvas>
 
         <!-- Seçim dikdörtgeni (ekran koordinatı) -->
-        <Border x:Name="Marquee" IsVisible="False" Background="#33ff7ab6" BorderBrush="#ff7ab6" BorderThickness="1"
+        <Border x:Name="Marquee" IsVisible="False" Background="#333FA9FF" BorderBrush="#3FA9FF" BorderThickness="1"
                 HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />
 
         <!-- Sağ tık / çift tık ekleme menüsü -->
@@ -199,7 +199,7 @@
     <!-- Alt bilgi -->
     <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="2,8,2,0">
       <TextBlock Text="{Binding $parent[Window].DataContext.Loc.GraphEditorHint}" FontSize="10.5" Foreground="#7c89a8" TextWrapping="Wrap" MaxWidth="1180" />
-      <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="11" Foreground="#ffb27a" VerticalAlignment="Center" Margin="12,0,0,0" />
+      <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="11" Foreground="#7CC7FF" VerticalAlignment="Center" Margin="12,0,0,0" />
     </Grid>
   </Grid>
 </UserControl>

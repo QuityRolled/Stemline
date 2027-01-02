@@ -7,8 +7,8 @@ namespace Stemline.App.ViewModels;
 
 public sealed class SlotViewModel : ObservableObject
 {
-    private static readonly IBrush FilledBackground = new SolidColorBrush(Color.Parse("#2a2240"));
-    private static readonly IBrush FilledBorder = new SolidColorBrush(Color.Parse("#7a5cff"));
+    private static readonly IBrush FilledBackground = new SolidColorBrush(Color.Parse("#132f4a"));
+    private static readonly IBrush FilledBorder = new SolidColorBrush(Color.Parse("#3FA9FF"));
     private static readonly IBrush EmptyBackground = new SolidColorBrush(Color.Parse("#141b2c"));
     private static readonly IBrush EmptyBorder = new SolidColorBrush(Color.Parse("#26314c"));
 
@@ -360,6 +360,7 @@ public sealed partial class MainViewModel
         if (IsRunning) return;
         IsSettingsOpen = false;
         IsPathOpen = false;
+        IsAboutOpen = false;
         IsPresetsOpen = true;
         IsOverlayOpen = true;
         PresetError = "";
@@ -899,6 +900,7 @@ public sealed partial class MainViewModel
         PresetError = "";
         IsSettingsOpen = false;
         IsPathOpen = false;
+        IsAboutOpen = false;
         IsPresetsOpen = false;
         IsGraphEditorOpen = true;
         IsOverlayOpen = true;

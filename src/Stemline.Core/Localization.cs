@@ -47,6 +47,11 @@ public static class L
         // ---------------------------------------------------------------
         ["AppTitle"] = ("Stemline", "Stemline"),
         ["AppSubtitle"] = ("Preset-based vocal separation with the MVSep API", "MVSep API ile preset tabanlı vokal ayrımı"),
+        ["AboutButton"] = ("About", "Hakkında"),
+        ["AboutTip"] = ("About Stemline", "Stemline hakkında"),
+        ["AboutVersion"] = ("Version 1.4.0 · Stemline", "Sürüm 1.4.0 · Stemline"),
+        ["AboutDescription"] = ("Custom vocal separation with the MVSep API. Build chains from the live model list, save them as presets and edit them as a node graph.", "MVSep API ile özel vokal ayrımı. Canlı model listesinden zincir kurun, preset olarak kaydedin ve düğüm grafiği olarak düzenleyin."),
+        ["AboutBrandNote"] = ("Stemline is the second app of the VokalEdit brand family, with its own blue → green identity.", "Stemline, VokalEdit marka ailesinin ikinci uygulamasıdır ve kendi mavi → yeşil kimliğini taşır."),
         ["AppReady"] = ("Stemline is ready.", "Stemline hazır."),
 
         // ---------------------------------------------------------------

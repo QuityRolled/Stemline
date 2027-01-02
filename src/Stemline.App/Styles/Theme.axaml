@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
-    <!-- Palet -->
+    <!-- Palet: Stemline mavi #3FA9FF → yeşil #3EE08F -->
     <SolidColorBrush x:Key="BgBrush" Color="#0e1320" />
     <SolidColorBrush x:Key="PanelBrush" Color="#131a2b" />
     <SolidColorBrush x:Key="PanelBorderBrush" Color="#1f293f" />
@@ -9,26 +9,27 @@
     <SolidColorBrush x:Key="LineBrush" Color="#2a3450" />
     <SolidColorBrush x:Key="TextBrush" Color="#f2f5ff" />
     <SolidColorBrush x:Key="MutedBrush" Color="#98a4c2" />
-    <SolidColorBrush x:Key="AccentBrush" Color="#ff7ab6" />
-    <SolidColorBrush x:Key="WarmBrush" Color="#ff9f5a" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#3FA9FF" />
+    <SolidColorBrush x:Key="WarmBrush" Color="#3EE08F" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#0C1A26" />
 
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-      <GradientStop Color="#ff7ab6" Offset="0" />
-      <GradientStop Color="#ff9f5a" Offset="1" />
+      <GradientStop Color="#3FA9FF" Offset="0" />
+      <GradientStop Color="#3EE08F" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="AccentGradientHover" StartPoint="0%,0%" EndPoint="100%,100%">
-      <GradientStop Color="#ff90c2" Offset="0" />
-      <GradientStop Color="#ffb073" Offset="1" />
+      <GradientStop Color="#5CB8FF" Offset="0" />
+      <GradientStop Color="#5CE8A3" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="AccentGradientPressed" StartPoint="0%,0%" EndPoint="100%,100%">
-      <GradientStop Color="#e968a2" Offset="0" />
-      <GradientStop Color="#e98d4a" Offset="1" />
+      <GradientStop Color="#2E92E6" Offset="0" />
+      <GradientStop Color="#2FCC80" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="TopGlow" StartPoint="0%,0%" EndPoint="100%,0%">
-      <GradientStop Color="#00ff7ab6" Offset="0" />
-      <GradientStop Color="#55ff7ab6" Offset="0.45" />
-      <GradientStop Color="#44ff9f5a" Offset="0.8" />
-      <GradientStop Color="#00ff9f5a" Offset="1" />
+      <GradientStop Color="#003FA9FF" Offset="0" />
+      <GradientStop Color="#553FA9FF" Offset="0.45" />
+      <GradientStop Color="#443EE08F" Offset="0.8" />
+      <GradientStop Color="#003EE08F" Offset="1" />
     </LinearGradientBrush>
 
     <!-- Fluent denetim renklerini koyu palete taşı -->
@@ -50,8 +51,8 @@
     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#0f1625" />
     <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#121928" />
     <SolidColorBrush x:Key="TextControlBorderBrush" Color="#27334d" />
-    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#35435f" />
-    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#ff7ab6" />
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#3a4a68" />
+    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#3FA9FF" />
     <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#1c263b" />
     <SolidColorBrush x:Key="TextControlForeground" Color="#f2f5ff" />
     <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#ffffff" />
@@ -60,15 +61,15 @@
     <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6f7c9e" />
     <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8f9cbd" />
     <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#8f9cbd" />
-    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#ff7ab6" />
+    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#3FA9FF" />
 
     <SolidColorBrush x:Key="ComboBoxBackground" Color="#0f1625" />
     <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#121a2b" />
     <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#121a2b" />
     <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#121928" />
     <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#27334d" />
-    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#35435f" />
-    <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#ff7ab6" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#3a4a68" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#3FA9FF" />
     <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#1c263b" />
     <SolidColorBrush x:Key="ComboBoxForeground" Color="#f2f5ff" />
     <SolidColorBrush x:Key="ComboBoxForegroundPointerOver" Color="#ffffff" />
@@ -77,30 +78,31 @@
     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#182137" />
     <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2a3450" />
     <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#222d47" />
-    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#3b2335" />
-    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#472a40" />
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#17324d" />
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#1d3c5b" />
     <SolidColorBrush x:Key="ComboBoxItemForeground" Color="#e7ecfb" />
     <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver" Color="#ffffff" />
-    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#ffd0e4" />
+    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#CFEAFF" />
     <SolidColorBrush x:Key="ComboBoxDropDownForeground" Color="#e7ecfb" />
 
     <SolidColorBrush x:Key="ToggleButtonBackground" Color="#1b253b" />
     <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#222e48" />
     <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#293653" />
-    <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#3b2335" />
-    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#482a40" />
-    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#552f49" />
+    <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#123a34" />
+    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#164840" />
+    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#1a564c" />
     <SolidColorBrush x:Key="ToggleButtonForeground" Color="#cbd5ee" />
     <SolidColorBrush x:Key="ToggleButtonForegroundPointerOver" Color="#ffffff" />
-    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#ffd0e4" />
-    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#ffe2ee" />
+    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#C8F6E4" />
+    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#E2FCF1" />
     <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#27334d" />
     <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#35435f" />
-    <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#ff7ab6" />
-    <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#ff9cc8" />
+    <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#3EE08F" />
+    <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#6CEBA8" />
 
-    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#ff7ab6" />
-    <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#ff90c2" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#3EE08F" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#5CE8A3" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#2FCC80" />
   </Styles.Resources>
 
   <Style Selector="TextBlock">
@@ -111,7 +113,7 @@
     <Setter Property="Background" Value="#131a2b" />
     <Setter Property="BorderBrush" Value="#1f293f" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="CornerRadius" Value="18" />
     <Setter Property="BoxShadow" Value="0 14 36 0 #1c000000" />
   </Style>
 
@@ -119,16 +121,24 @@
     <Setter Property="Background" Value="#1b2438" />
     <Setter Property="BorderBrush" Value="#27324c" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="9,3" />
   </Style>
 
   <Style Selector="Border.secret">
-    <Setter Property="Background" Value="#122625" />
-    <Setter Property="BorderBrush" Value="#28504b" />
+    <Setter Property="Background" Value="#102a26" />
+    <Setter Property="BorderBrush" Value="#2b6659" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="11" />
     <Setter Property="Padding" Value="12,7" />
+  </Style>
+
+  <Style Selector="Border.overlay">
+    <Setter Property="Background" Value="#151c2e" />
+    <Setter Property="BorderBrush" Value="#26314c" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="BoxShadow" Value="0 24 70 0 #B3000000" />
   </Style>
 
   <Style Selector="TextBlock.section">
@@ -150,9 +160,9 @@
 
   <!-- Düğmeler: az sayıda, büyük ve yumuşak yuvarlatılmış -->
   <Style Selector="Button">
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="11" />
     <Setter Property="Padding" Value="16,9" />
-    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="MinHeight" Value="40" />
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Cursor" Value="Hand" />
@@ -160,9 +170,12 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
+  <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="11" />
+  </Style>
   <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="#222e48" />
-    <Setter Property="BorderBrush" Value="#35435f" />
+    <Setter Property="BorderBrush" Value="#3a4a68" />
   </Style>
   <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="#293653" />
@@ -173,9 +186,9 @@
   </Style>
 
   <Style Selector="Button.soft">
-    <Setter Property="Padding" Value="19,10" />
-    <Setter Property="MinHeight" Value="44" />
-    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="Padding" Value="17,9" />
+    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="CornerRadius" Value="11" />
     <Setter Property="Background" Value="#1b253b" />
     <Setter Property="BorderBrush" Value="#27334d" />
     <Setter Property="Foreground" Value="#e8edfb" />
@@ -184,66 +197,104 @@
     <Setter Property="Background" Value="#1b253b" />
     <Setter Property="BorderBrush" Value="#27334d" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="CornerRadius" Value="11" />
   </Style>
   <Style Selector="Button.soft:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="#222e48" />
-    <Setter Property="BorderBrush" Value="#35435f" />
+    <Setter Property="BorderBrush" Value="#3a4a68" />
   </Style>
   <Style Selector="Button.soft:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="#293653" />
     <Setter Property="BorderBrush" Value="#44557a" />
   </Style>
 
+  <!-- Üst navigasyon: sakin sekme, aktifken mavi→yeşil dolgu -->
+  <Style Selector="Button.nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="#b6c2dd" />
+    <Setter Property="Padding" Value="17,9" />
+    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.nav /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="TextElement.Foreground" Value="#b6c2dd" />
+  </Style>
+  <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#1b263e" />
+    <Setter Property="TextElement.Foreground" Value="#ffffff" />
+  </Style>
+  <Style Selector="Button.nav:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#243150" />
+  </Style>
+  <Style Selector="Button.nav.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+    <Setter Property="TextElement.Foreground" Value="#0C1A26" />
+  </Style>
+  <Style Selector="Button.nav.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AccentGradientHover}" />
+    <Setter Property="TextElement.Foreground" Value="#0C1A26" />
+  </Style>
+  <Style Selector="Button.nav.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AccentGradientPressed}" />
+    <Setter Property="TextElement.Foreground" Value="#0C1A26" />
+  </Style>
+
   <Style Selector="Button.primary">
-    <Setter Property="Foreground" Value="#20141d" />
+    <Setter Property="Foreground" Value="#0C1A26" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="24,11" />
-    <Setter Property="MinHeight" Value="48" />
-    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="MinHeight" Value="46" />
+    <Setter Property="CornerRadius" Value="13" />
   </Style>
   <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource AccentGradient}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="14" />
-    <Setter Property="TextElement.Foreground" Value="#20141d" />
+    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="TextElement.Foreground" Value="#0C1A26" />
   </Style>
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource AccentGradientHover}" />
-    <Setter Property="TextElement.Foreground" Value="#20141d" />
+    <Setter Property="TextElement.Foreground" Value="#0C1A26" />
   </Style>
   <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource AccentGradientPressed}" />
-    <Setter Property="TextElement.Foreground" Value="#20141d" />
+    <Setter Property="TextElement.Foreground" Value="#0C1A26" />
   </Style>
   <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Opacity" Value="0.42" />
-    <Setter Property="TextElement.Foreground" Value="#20141d" />
+    <Setter Property="TextElement.Foreground" Value="#0C1A26" />
   </Style>
 
   <Style Selector="Button.cancel">
-    <Setter Property="Foreground" Value="#ffc2cd" />
-    <Setter Property="BorderBrush" Value="#6a3144" />
+    <Setter Property="Foreground" Value="#ffb4ba" />
+    <Setter Property="BorderBrush" Value="#6a2f3d" />
     <Setter Property="Padding" Value="22,10" />
-    <Setter Property="MinHeight" Value="48" />
-    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="MinHeight" Value="46" />
+    <Setter Property="CornerRadius" Value="13" />
   </Style>
   <Style Selector="Button.cancel /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#2c1925" />
-    <Setter Property="BorderBrush" Value="#6a3144" />
+    <Setter Property="Background" Value="#2a1822" />
+    <Setter Property="BorderBrush" Value="#6a2f3d" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="14" />
-    <Setter Property="TextElement.Foreground" Value="#ffc2cd" />
+    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="TextElement.Foreground" Value="#ffb4ba" />
   </Style>
   <Style Selector="Button.cancel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#3d2131" />
-    <Setter Property="BorderBrush" Value="#a64b66" />
-    <Setter Property="TextElement.Foreground" Value="#ffe2e8" />
+    <Setter Property="Background" Value="#3a202c" />
+    <Setter Property="BorderBrush" Value="#a64b5c" />
+    <Setter Property="TextElement.Foreground" Value="#ffe2e5" />
   </Style>
   <Style Selector="Button.cancel:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#4a2638" />
+    <Setter Property="Background" Value="#472531" />
   </Style>
 
   <Style Selector="Button.small">
@@ -251,7 +302,7 @@
     <Setter Property="MinHeight" Value="34" />
     <Setter Property="FontSize" Value="11.5" />
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="CornerRadius" Value="9" />
   </Style>
 
   <Style Selector="Button.quiet">
@@ -280,11 +331,11 @@
   </Style>
 
   <Style Selector="Button.icon">
-    <Setter Property="Width" Value="44" />
-    <Setter Property="Height" Value="44" />
+    <Setter Property="Width" Value="42" />
+    <Setter Property="Height" Value="42" />
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="CornerRadius" Value="11" />
     <Setter Property="Background" Value="#1b253b" />
     <Setter Property="BorderBrush" Value="#27334d" />
   </Style>
@@ -292,11 +343,11 @@
     <Setter Property="Background" Value="#1b253b" />
     <Setter Property="BorderBrush" Value="#27334d" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="CornerRadius" Value="11" />
   </Style>
   <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="#222e48" />
-    <Setter Property="BorderBrush" Value="#35435f" />
+    <Setter Property="BorderBrush" Value="#3a4a68" />
   </Style>
 
   <Style Selector="Button.titlebtn">
@@ -347,7 +398,7 @@
     <Setter Property="CornerRadius" Value="9" />
   </Style>
   <Style Selector="Button.rowx:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#33202c" />
+    <Setter Property="Background" Value="#3a202c" />
   </Style>
 
   <Style Selector="ToggleButton.reveal">
@@ -355,17 +406,17 @@
     <Setter Property="MinHeight" Value="42" />
     <Setter Property="FontSize" Value="11.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="11" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
 
   <Style Selector="TextBox">
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="11" />
     <Setter Property="Padding" Value="13,10" />
-    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="MinHeight" Value="40" />
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="Foreground" Value="#f2f5ff" />
-    <Setter Property="CaretBrush" Value="#ff9f5a" />
+    <Setter Property="CaretBrush" Value="#3FA9FF" />
   </Style>
   <Style Selector="TextBox.logbox">
     <Setter Property="Background" Value="Transparent" />
@@ -379,26 +430,26 @@
   </Style>
 
   <Style Selector="ComboBox">
-    <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="MinHeight" Value="40" />
     <Setter Property="Padding" Value="13,8" />
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="Foreground" Value="#f2f5ff" />
   </Style>
 
   <Style Selector="NumericUpDown">
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="11" />
     <Setter Property="FontSize" Value="12.5" />
-    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="MinHeight" Value="40" />
   </Style>
 
   <Style Selector="ProgressBar.slim">
-    <Setter Property="Height" Value="5" />
-    <Setter Property="MinHeight" Value="5" />
+    <Setter Property="Height" Value="6" />
+    <Setter Property="MinHeight" Value="6" />
     <Setter Property="MinWidth" Value="0" />
-    <Setter Property="Background" Value="#0f1625" />
-    <Setter Property="Foreground" Value="#ff7ab6" />
-    <Setter Property="CornerRadius" Value="2.5" />
+    <Setter Property="Background" Value="#0f1c2c" />
+    <Setter Property="Foreground" Value="{StaticResource AccentGradient}" />
+    <Setter Property="CornerRadius" Value="3" />
   </Style>
 
   <Style Selector="ToolTip">

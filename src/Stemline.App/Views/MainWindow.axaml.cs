@@ -16,10 +16,10 @@ namespace Stemline.App.Views;
 public partial class MainWindow : Window
 {
     private static readonly IBrush EdgeIdle = new SolidColorBrush(Color.Parse("#33405f"));
-    private static readonly IBrush EdgeDone = new SolidColorBrush(Color.Parse("#4f9e90"));
-    private static readonly IBrush EdgeActive = new SolidColorBrush(Color.Parse("#ff9f5a"));
-    private static readonly IBrush EdgeError = new SolidColorBrush(Color.Parse("#b8586e"));
-    private static readonly IBrush EdgeCancelled = new SolidColorBrush(Color.Parse("#8a5a3a"));
+    private static readonly IBrush EdgeDone = new SolidColorBrush(Color.Parse("#3EE08F"));
+    private static readonly IBrush EdgeActive = new SolidColorBrush(Color.Parse("#3FA9FF"));
+    private static readonly IBrush EdgeError = new SolidColorBrush(Color.Parse("#d95464"));
+    private static readonly IBrush EdgeCancelled = new SolidColorBrush(Color.Parse("#7a8fb8"));
 
     private static FilePickerFileType CreateAudioFileType() => new(L.T("AudioFiles"))
     {
@@ -414,6 +414,8 @@ public partial class MainWindow : Window
     }
 
     private void OpenSettings_Click(object? sender, RoutedEventArgs e) => Vm?.OpenSettings();
+
+    private void OpenAbout_Click(object? sender, RoutedEventArgs e) => Vm?.OpenAbout();
 
     private void RunConnectionTest_Click(object? sender, RoutedEventArgs e)
     {

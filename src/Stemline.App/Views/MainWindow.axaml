@@ -24,15 +24,10 @@
       <Grid Grid.Row="0" Background="#0c111d" PointerPressed="TitleBar_PointerPressed">
         <Border Height="1" VerticalAlignment="Bottom" Background="#1a2336" />
         <StackPanel Orientation="Horizontal" Spacing="10" Margin="20,0,0,0" VerticalAlignment="Center">
-          <Border Width="24" Height="24" CornerRadius="7" Background="{StaticResource AccentGradient}">
-            <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Border Width="3" Height="7" CornerRadius="1.5" Background="#20141d" VerticalAlignment="Bottom" />
-              <Border Width="3" Height="12" CornerRadius="1.5" Background="#20141d" VerticalAlignment="Center" />
-              <Border Width="3" Height="9" CornerRadius="1.5" Background="#20141d" VerticalAlignment="Bottom" />
-              <Border Width="3" Height="5" CornerRadius="1.5" Background="#20141d" VerticalAlignment="Bottom" />
-            </StackPanel>
-          </Border>
-          <TextBlock Text="{Binding Loc.AppTitle}" FontSize="12" FontWeight="Medium" Foreground="#aebad6" VerticalAlignment="Center" />
+          <Image Source="/Assets/se-256.png" Width="26" Height="26" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Loc.AppTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="#d6e0f5" VerticalAlignment="Center" />
+          <Border Width="1" Height="14" Background="#24304a" Margin="4,0,2,0" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Loc.AppSubtitle}" FontSize="11" Foreground="#7f8db0" VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Spacing="2">
           <Button Classes="titlebtn" Click="Minimize_Click" ToolTip.Tip="{Binding Loc.Minimize}">
@@ -42,7 +37,7 @@
             <Path Data="M0,0 L10,0 L10,9 L0,9 Z" Stroke="#cbd5ee" StrokeThickness="1.3" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Button>
           <Button Classes="titlebtn close" Click="Close_Click" ToolTip.Tip="{Binding Loc.Close}">
-            <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#ffd6dc" StrokeThickness="1.3" StrokeLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#ffc4c9" StrokeThickness="1.3" StrokeLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Button>
         </StackPanel>
       </Grid>
@@ -51,24 +46,24 @@
       <Grid Grid.Row="1" Margin="30,20,30,22" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="15">
         <!-- Başlık ve üst kontroller -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-          <StackPanel Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Loc.AppTitle}" FontSize="28" FontWeight="SemiBold" Foreground="#f2f5ff" />
-            <TextBlock Text="{Binding Loc.AppSubtitle}" FontSize="12.5" Foreground="#8f9cbd" />
+          <StackPanel Spacing="3" VerticalAlignment="Center">
+            <Image Source="/Assets/stemline-banner.png" Height="44" Stretch="Uniform" HorizontalAlignment="Left" ToolTip.Tip="{Binding Loc.AppTitle}" />
+            <TextBlock Text="{Binding Loc.AppSubtitle}" FontSize="12" Foreground="#8f9cbd" Margin="2,0,0,0" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Border x:Name="SecretStatusChip"
                     Classes="secret"
                     IsVisible="{Binding IsApiKeyFromSecret}"
                     VerticalAlignment="Center"
                     ToolTip.Tip="{Binding Loc.SecretChipTip}">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <Ellipse Width="7" Height="7" Fill="#7ee8c1" VerticalAlignment="Center" />
+                <Ellipse Width="7" Height="7" Fill="#3EE08F" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding SecretStatusText}" FontSize="11.5" FontWeight="Medium" Foreground="#b9efe1" VerticalAlignment="Center" />
               </StackPanel>
             </Border>
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
               <TextBlock Text="{Binding Loc.ServerLabel}" FontSize="11.5" Foreground="#8f9cbd" VerticalAlignment="Center" />
-              <ComboBox Width="230"
+              <ComboBox Width="210"
                         ItemsSource="{Binding Servers}"
                         SelectedItem="{Binding SelectedServer, Mode=TwoWay}"
                         IsEnabled="{Binding CanEditSettings}"
@@ -80,12 +75,16 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
             </StackPanel>
-            <Button Classes="soft" Click="OpenPresets_Click" IsEnabled="{Binding CanEditPresets}"
+            <Border Width="1" Height="22" Background="#24304a" Margin="4,0" VerticalAlignment="Center" />
+            <Button Classes="nav" Classes.active="{Binding IsPresetsOpen}" Click="OpenPresets_Click" IsEnabled="{Binding CanEditPresets}"
                     Content="{Binding Loc.PresetsButton}"
                     ToolTip.Tip="{Binding Loc.PresetsTip}" />
-            <Button Classes="soft" Click="OpenSettings_Click" IsEnabled="{Binding CanEditSettings}"
+            <Button Classes="nav" Classes.active="{Binding IsSettingsOpen}" Click="OpenSettings_Click" IsEnabled="{Binding CanEditSettings}"
                     Content="{Binding Loc.SettingsButton}"
                     ToolTip.Tip="{Binding Loc.SettingsTip}" />
+            <Button Classes="nav" Click="OpenAbout_Click"
+                    Content="{Binding Loc.AboutButton}"
+                    ToolTip.Tip="{Binding Loc.AboutTip}" />
           </StackPanel>
         </Grid>
 
@@ -114,15 +113,15 @@
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                  <Ellipse Width="6" Height="6" Fill="#ff7ab6" VerticalAlignment="Center" />
+                  <Ellipse Width="6" Height="6" Fill="#3FA9FF" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Loc.LegendRunning}" FontSize="10.5" Foreground="#98a4c2" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                  <Ellipse Width="6" Height="6" Fill="#6fe3b2" VerticalAlignment="Center" />
+                  <Ellipse Width="6" Height="6" Fill="#3EE08F" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Loc.LegendDone}" FontSize="10.5" Foreground="#98a4c2" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                  <Ellipse Width="6" Height="6" Fill="#ff6b81" VerticalAlignment="Center" />
+                  <Ellipse Width="6" Height="6" Fill="#ff6b78" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Loc.LegendError}" FontSize="10.5" Foreground="#98a4c2" />
                 </StackPanel>
               </StackPanel>
@@ -165,7 +164,7 @@
                               MinHeight="30"
                               ToolTip.Tip="{Binding SlotTip}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
-                          <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="Bold" Foreground="#ffb27a" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="Bold" Foreground="#3FA9FF" VerticalAlignment="Center" />
                           <TextBlock Text="{Binding Label}" FontSize="10.5" Foreground="#cbd5ee" VerticalAlignment="Center" MaxWidth="88" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                       </Button>
@@ -203,7 +202,7 @@
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Button Classes="soft" Click="AddSongs_Click" IsEnabled="{Binding CanManageSongs}" ToolTip.Tip="{Binding Loc.AddSongsTip}">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Path Data="M0,5 L10,5 M5,0 L5,10" Stroke="#ffb27a" StrokeThickness="1.7" StrokeLineCap="Round" VerticalAlignment="Center" />
+                    <Path Data="M0,5 L10,5 M5,0 L5,10" Stroke="#3FA9FF" StrokeThickness="1.7" StrokeLineCap="Round" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Loc.AddSongs}" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
@@ -263,17 +262,18 @@
               <Border IsVisible="{Binding HasNoSongs}" Background="#101827" BorderBrush="#1f2a42" BorderThickness="1" CornerRadius="18" Padding="22">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="7">
                   <Border Width="42" Height="42" CornerRadius="13" Background="#1b263e" HorizontalAlignment="Center">
-                    <Path Data="M12,3 L12,15 M7.5,10.5 L12,15 L16.5,10.5 M4,20 L20,20" Stroke="#ff9f5a" StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Path Data="M12,3 L12,15 M7.5,10.5 L12,15 L16.5,10.5 M4,20 L20,20" Stroke="#3FA9FF" StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Border>
                   <TextBlock Text="{Binding Loc.EmptyTitle}" FontSize="14" FontWeight="SemiBold" Foreground="#f2f5ff" HorizontalAlignment="Center" />
-                  <TextBlock Text="{Binding Loc.EmptyHint}" FontSize="12" Foreground="#98a4c2" HorizontalAlignment="Center" />
+                  <TextBlock Text="{Binding Loc.EmptyHint}" FontSize="12" Foreground="#98a4c2" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520" />
                   <TextBlock Text="MP3 · WAV · FLAC · OGG · M4A · AAC · WEBM · MP4" FontSize="10.5" Foreground="#6f7c9e" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                  <Button Classes="soft" Click="AddSongs_Click" IsEnabled="{Binding CanManageSongs}" Content="{Binding Loc.AddSongs}" Margin="0,8,0,0" MinHeight="36" Padding="18,7" FontSize="12" />
                 </StackPanel>
               </Border>
 
-              <Border x:Name="DropOverlay" IsVisible="False" Background="#F2161e30" BorderBrush="#ff7ab6" BorderThickness="1.5" CornerRadius="18" IsHitTestVisible="False" ZIndex="5">
+              <Border x:Name="DropOverlay" IsVisible="False" Background="#F2121d33" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5" CornerRadius="18" IsHitTestVisible="False" ZIndex="5">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
-                  <TextBlock Text="{Binding Loc.DropHere}" FontSize="18" FontWeight="SemiBold" Foreground="#ffd0e4" HorizontalAlignment="Center" />
+                  <TextBlock Text="{Binding Loc.DropHere}" FontSize="18" FontWeight="SemiBold" Foreground="#D6ECFF" HorizontalAlignment="Center" />
                   <TextBlock Text="{Binding Loc.DropSub}" FontSize="12" Foreground="#cbd5ee" HorizontalAlignment="Center" />
                 </StackPanel>
               </Border>
@@ -290,12 +290,12 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                   <Button Classes="cancel" Click="Cancel_Click" IsVisible="{Binding IsRunning}" IsEnabled="{Binding CanCancel}">
-                    <TextBlock Text="{Binding CancelButtonText}" Foreground="#ffc2cd" FontWeight="SemiBold" FontSize="13" />
+                    <TextBlock Text="{Binding CancelButtonText}" Foreground="#ffb4ba" FontWeight="SemiBold" FontSize="13" />
                   </Button>
                   <Button Classes="primary" Click="Start_Click" IsEnabled="{Binding CanStart}" IsVisible="{Binding IsNotRunning}">
                     <StackPanel Orientation="Horizontal" Spacing="9">
-                      <Path Data="M0,0 L9,5.5 L0,11 Z" Fill="#20141d" VerticalAlignment="Center" />
-                      <TextBlock Text="{Binding PrimaryButtonText}" Foreground="#20141d" FontWeight="Bold" FontSize="13.5" />
+                      <Path Data="M0,0 L9,5.5 L0,11 Z" Fill="#0C1A26" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding PrimaryButtonText}" Foreground="#0C1A26" FontWeight="Bold" FontSize="13.5" />
                     </StackPanel>
                   </Button>
                 </StackPanel>
@@ -348,10 +348,13 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="8">
             <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Spacing="3">
-                <TextBlock Text="{Binding Loc.SettingsTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
-                <TextBlock Text="{Binding Loc.SettingsSubtitle}" FontSize="12" Foreground="#8f9cbd" />
-              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="11">
+                <Image Source="/Assets/se-256.png" Width="30" Height="30" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="3">
+                  <TextBlock Text="{Binding Loc.SettingsTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
+                  <TextBlock Text="{Binding Loc.SettingsSubtitle}" FontSize="12" Foreground="#8f9cbd" />
+                </StackPanel>
+              </Grid>
               <Button Grid.Column="1" Classes="rowx" Content="×" Click="CloseOverlay_Click" VerticalAlignment="Top" ToolTip.Tip="{Binding Loc.Close}" />
             </Grid>
             <Border Height="1" Background="#1f293f" Margin="0,4,0,2" />
@@ -363,7 +366,7 @@
             </Grid>
             <Border x:Name="SecretStatusLine" Classes="secret" IsVisible="{Binding IsApiKeyFromSecret}" HorizontalAlignment="Left">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <Ellipse Width="7" Height="7" Fill="#7ee8c1" VerticalAlignment="Center" />
+                <Ellipse Width="7" Height="7" Fill="#3EE08F" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding SecretStatusText}" FontSize="11.5" FontWeight="Medium" Foreground="#b9efe1" VerticalAlignment="Center" />
                 <TextBlock Text="· MVSEP_API_KEY" FontSize="11" Foreground="#8fbfb4" VerticalAlignment="Center" />
               </StackPanel>
@@ -431,7 +434,7 @@
             </Border>
 
             <Border IsVisible="{Binding HasSettingsError}" Background="#3a1f2a" BorderBrush="#703246" BorderThickness="1" CornerRadius="12" Padding="12,9">
-              <TextBlock Text="{Binding SettingsError}" Foreground="#ffb3c0" FontSize="12" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SettingsError}" Foreground="#ffb4ba" FontSize="12" TextWrapping="Wrap" />
             </Border>
 
             <Border Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="16" Padding="14,12" Margin="0,2,0,0">
@@ -458,7 +461,7 @@
                           <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusForeground}" FontSize="10" FontWeight="SemiBold" />
                         </Border>
                         <TextBlock Grid.Column="3" Text="{Binding LatencyText}" FontSize="10.5" Foreground="#98a4c2" Width="54" TextAlignment="Right" VerticalAlignment="Center" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding DetailText}" IsVisible="{Binding HasDetail}" FontSize="11" Foreground="#ff9eab" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding DetailText}" IsVisible="{Binding HasDetail}" FontSize="11" Foreground="#ff9aa2" TextWrapping="Wrap" Margin="0,4,0,0" />
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -470,7 +473,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
               <Button Classes="soft" Content="{Binding Loc.CancelButtonDialog}" Click="CloseOverlay_Click" MinHeight="44" Padding="22,10" />
               <Button Classes="primary" Click="SaveSettings_Click" MinHeight="44" Padding="28,10">
-                <TextBlock Text="{Binding Loc.SaveButton}" Foreground="#20141d" FontWeight="Bold" FontSize="13" />
+                <TextBlock Text="{Binding Loc.SaveButton}" Foreground="#0C1A26" FontWeight="Bold" FontSize="13" />
               </Button>
             </StackPanel>
           </StackPanel>
@@ -490,10 +493,13 @@
               BoxShadow="0 24 70 0 #B3000000">
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="3">
-              <TextBlock Text="{Binding Loc.PathTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
-              <TextBlock Text="{Binding Loc.PathSubtitle}" FontSize="12" Foreground="#8f9cbd" />
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="11">
+              <Image Source="/Assets/se-256.png" Width="30" Height="30" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Spacing="3">
+                <TextBlock Text="{Binding Loc.PathTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
+                <TextBlock Text="{Binding Loc.PathSubtitle}" FontSize="12" Foreground="#8f9cbd" />
+              </StackPanel>
+            </Grid>
             <Button Grid.Column="1" Classes="rowx" Content="×" Click="CloseOverlay_Click" VerticalAlignment="Top" ToolTip.Tip="{Binding Loc.Close}" />
           </Grid>
           <Border Height="1" Background="#1f293f" Margin="0,2" />
@@ -507,12 +513,12 @@
                    Watermark="{Binding Loc.PathWatermark}" />
           <TextBlock Text="{Binding Loc.PathHint}" FontSize="11" Foreground="#8390b0" TextWrapping="Wrap" />
           <Border IsVisible="{Binding HasPathDialogError}" Background="#3a1f2a" BorderBrush="#703246" BorderThickness="1" CornerRadius="12" Padding="12,9">
-            <TextBlock Text="{Binding PathDialogError}" Foreground="#ffb3c0" FontSize="12" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PathDialogError}" Foreground="#ffb4ba" FontSize="12" TextWrapping="Wrap" />
           </Border>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
             <Button Classes="soft" Content="{Binding Loc.CancelButtonDialog}" Click="CloseOverlay_Click" MinHeight="44" Padding="22,10" />
             <Button Classes="primary" Click="AddFromPath_Click" MinHeight="44" Padding="26,10">
-              <TextBlock Text="{Binding Loc.AddToList}" Foreground="#20141d" FontWeight="Bold" FontSize="13" />
+              <TextBlock Text="{Binding Loc.AddToList}" Foreground="#0C1A26" FontWeight="Bold" FontSize="13" />
             </Button>
           </StackPanel>
         </StackPanel>
@@ -520,9 +526,10 @@
 
       <!-- Preset yöneticisi -->
       <Border IsVisible="{Binding IsPresetsOpen}"
-              Width="1160"
+              MaxWidth="1160"
               MaxHeight="860"
-              HorizontalAlignment="Center"
+              Margin="20,16"
+              HorizontalAlignment="Stretch"
               VerticalAlignment="Center"
               Background="#151c2e"
               BorderBrush="#26314c"
@@ -532,10 +539,13 @@
               BoxShadow="0 24 70 0 #B3000000">
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="3">
-              <TextBlock Text="{Binding Loc.PresetManagerTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
-              <TextBlock Text="{Binding Loc.PresetManagerSubtitle}" FontSize="12" Foreground="#8f9cbd" />
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="11">
+              <Image Source="/Assets/se-256.png" Width="30" Height="30" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Spacing="3">
+                <TextBlock Text="{Binding Loc.PresetManagerTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#f2f5ff" />
+                <TextBlock Text="{Binding Loc.PresetManagerSubtitle}" FontSize="12" Foreground="#8f9cbd" />
+              </StackPanel>
+            </Grid>
             <Button Grid.Column="1" Classes="rowx" Content="×" Click="CloseOverlay_Click" VerticalAlignment="Top" ToolTip.Tip="{Binding Loc.Close}" />
           </Grid>
 
@@ -555,7 +565,7 @@
                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,3">
                         <StackPanel Spacing="2">
                           <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#ffb27a" />
+                          <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#6FBFFF" />
                           <TextBlock Text="{Binding StepsText}" FontSize="10.5" Foreground="#7c89a8" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <Button Grid.Column="1" Classes="soft" Content="{Binding $parent[Window].DataContext.Loc.GraphEditorButton}"
@@ -576,7 +586,7 @@
                     <Button Classes="soft" Content="{Binding Loc.PresetExport}" Click="ExportPreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" />
                     <Button Grid.Column="1" Classes="soft" Content="{Binding Loc.PresetImport}" Click="ImportPreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" />
                   </Grid>
-                  <Button Classes="soft" Content="{Binding Loc.PresetDelete}" Click="DeletePreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" Foreground="#ffb3c0" />
+                  <Button Classes="soft" Content="{Binding Loc.PresetDelete}" Click="DeletePreset_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="6,6" MinHeight="30" FontSize="11" Foreground="#ffb4ba" />
                 </StackPanel>
               </Grid>
             </Border>
@@ -628,7 +638,7 @@
                         <DataTemplate>
                           <Border Background="#151e30" BorderBrush="#222d47" BorderThickness="1" CornerRadius="12" Padding="10,7" Margin="0,0,0,5">
                             <Grid ColumnDefinitions="Auto,*,Auto">
-                              <TextBlock Text="{Binding Number}" FontSize="11.5" FontWeight="Bold" Foreground="#ffb27a" VerticalAlignment="Center" Margin="0,0,10,0" />
+                              <TextBlock Text="{Binding Number}" FontSize="11.5" FontWeight="Bold" Foreground="#3FA9FF" VerticalAlignment="Center" Margin="0,0,10,0" />
                               <StackPanel Grid.Column="1" Spacing="2">
                                 <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="#f2f5ff" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="#8390b0" TextTrimming="CharacterEllipsis" />
@@ -713,7 +723,7 @@
                   </Border>
 
                   <Border IsVisible="{Binding HasPresetError}" Background="#3a1f2a" BorderBrush="#703246" BorderThickness="1" CornerRadius="12" Padding="12,8">
-                    <TextBlock Text="{Binding PresetError}" Foreground="#ffb3c0" FontSize="11.5" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding PresetError}" Foreground="#ffb4ba" FontSize="11.5" TextWrapping="Wrap" />
                   </Border>
                 </StackPanel>
               </ScrollViewer>
@@ -725,7 +735,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
               <Button Classes="soft" Content="{Binding Loc.PresetSaveNew}" Click="SaveNewPreset_Click" MinHeight="40" Padding="18,8" />
               <Button Classes="primary" Click="SavePresetChanges_Click" MinHeight="40" Padding="22,8">
-                <TextBlock Text="{Binding Loc.PresetSaveChanges}" Foreground="#20141d" FontWeight="Bold" FontSize="12.5" />
+                <TextBlock Text="{Binding Loc.PresetSaveChanges}" Foreground="#0C1A26" FontWeight="Bold" FontSize="12.5" />
               </Button>
             </StackPanel>
           </Grid>
@@ -734,9 +744,10 @@
 
       <!-- Görsel grafik editörü (v1.4.0) -->
       <Border IsVisible="{Binding IsGraphEditorOpen}"
-              Width="1580"
+              MaxWidth="1580"
               MaxHeight="930"
-              HorizontalAlignment="Center"
+              Margin="20,14"
+              HorizontalAlignment="Stretch"
               VerticalAlignment="Center"
               Background="#151c2e"
               BorderBrush="#26314c"
@@ -746,7 +757,8 @@
               BoxShadow="0 24 70 0 #B3000000">
         <Grid RowDefinitions="Auto,*" RowSpacing="10">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+              <Image Source="/Assets/se-256.png" Width="28" Height="28" VerticalAlignment="Center" />
               <TextBlock Text="{Binding Loc.GraphEditorTitle}" FontSize="20" FontWeight="SemiBold" Foreground="#f2f5ff" VerticalAlignment="Center" />
               <TextBlock Text="{Binding Loc.PresetNameLabel}" FontSize="11.5" Foreground="#98a4c2" VerticalAlignment="Center" Margin="10,0,0,0" />
               <TextBox Text="{Binding Editor.PresetName, Mode=TwoWay}" Width="300" FontSize="12" MinHeight="34" />
@@ -754,7 +766,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
               <Button Classes="soft" Content="{Binding Loc.GraphExport}" Click="ExportEditorPreset_Click" MinHeight="38" Padding="14,7" FontSize="12" />
               <Button Classes="primary" Click="SaveEditorPreset_Click" MinHeight="38" Padding="18,7">
-                <TextBlock Text="{Binding Loc.GraphSave}" Foreground="#20141d" FontWeight="Bold" FontSize="12" />
+                <TextBlock Text="{Binding Loc.GraphSave}" Foreground="#0C1A26" FontWeight="Bold" FontSize="12" />
               </Button>
               <Button Classes="rowx" Content="×" Click="CloseEditor_Click" ToolTip.Tip="{Binding Loc.Close}" />
             </StackPanel>
@@ -771,9 +783,9 @@
                 <TextBlock Text="{Binding Loc.GraphEditorCloseConfirmText}" FontSize="12" Foreground="#98a4c2" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
                   <Button Classes="soft" Content="{Binding Loc.CancelButtonDialog}" Click="EditorConfirmCancel_Click" MinHeight="38" Padding="16,7" />
-                  <Button Classes="soft" Content="{Binding Loc.GraphEditorDiscard}" Click="EditorDiscard_Click" MinHeight="38" Padding="16,7" Foreground="#ffb3c0" />
+                  <Button Classes="soft" Content="{Binding Loc.GraphEditorDiscard}" Click="EditorDiscard_Click" MinHeight="38" Padding="16,7" Foreground="#ffb4ba" />
                   <Button Classes="primary" Click="EditorSaveClose_Click" MinHeight="38" Padding="18,7">
-                    <TextBlock Text="{Binding Loc.GraphEditorSaveAndClose}" Foreground="#20141d" FontWeight="Bold" FontSize="12" />
+                    <TextBlock Text="{Binding Loc.GraphEditorSaveAndClose}" Foreground="#0C1A26" FontWeight="Bold" FontSize="12" />
                   </Button>
                 </StackPanel>
               </StackPanel>
@@ -790,13 +802,44 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
                   <Button Classes="soft" Content="{Binding Loc.CancelButtonDialog}" Click="EditorConfirmCancel_Click" MinHeight="38" Padding="16,7" />
                   <Button Classes="primary" Click="EditorConvertConfirm_Click" MinHeight="38" Padding="18,7">
-                    <TextBlock Text="{Binding Loc.GraphEditorConvertConfirm}" Foreground="#20141d" FontWeight="Bold" FontSize="12" />
+                    <TextBlock Text="{Binding Loc.GraphEditorConvertConfirm}" Foreground="#0C1A26" FontWeight="Bold" FontSize="12" />
                   </Button>
                 </StackPanel>
               </StackPanel>
             </Border>
           </Border>
         </Grid>
+      </Border>
+
+      <!-- Hakkında -->
+      <Border IsVisible="{Binding IsAboutOpen}"
+              Width="560"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="#151c2e"
+              BorderBrush="#26314c"
+              BorderThickness="1"
+              CornerRadius="24"
+              Padding="30,26"
+              BoxShadow="0 24 70 0 #B3000000">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <Image Source="/Assets/stemline-banner.png" Height="62" Stretch="Uniform" HorizontalAlignment="Left" />
+            <Button Grid.Column="1" Classes="rowx" Content="×" Click="CloseOverlay_Click" VerticalAlignment="Top" ToolTip.Tip="{Binding Loc.Close}" />
+          </Grid>
+          <Border Height="1" Background="#1f293f" />
+          <TextBlock Text="{Binding Loc.AboutVersion}" FontSize="12.5" FontWeight="SemiBold" Foreground="#6FBFFF" />
+          <TextBlock Text="{Binding Loc.AboutDescription}" FontSize="12.5" Foreground="#cbd5ee" TextWrapping="Wrap" LineHeight="19" />
+          <Border Background="#101725" BorderBrush="#1c263c" BorderThickness="1" CornerRadius="14" Padding="14,11">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding Loc.AboutBrandNote}" FontSize="11.5" Foreground="#98a4c2" TextWrapping="Wrap" />
+              <TextBlock Text="© 2027-2028 QuityRolled · MIT License" FontSize="11.5" Foreground="#98a4c2" />
+            </StackPanel>
+          </Border>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,2,0,0">
+            <Button Classes="primary" Content="{Binding Loc.Close}" Click="CloseOverlay_Click" MinHeight="38" Padding="24,7" FontSize="12" />
+          </StackPanel>
+        </StackPanel>
       </Border>
     </Grid>
   </Grid>

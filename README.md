@@ -1,3 +1,5 @@
+<p align="center"><img src="logo/se-128.png" width="88" alt="Stemline logo"></p>
+
 # Stemline
 
 A standalone Windows 10/11 desktop app that builds custom vocal-separation chains from the MVSep API. Pick any model from MVSep's live catalogue, add your own add_opt options, save chains as presets, run them from quick slots, and exchange presets with MVSep's web preset editor as graph JSON files.
@@ -127,9 +129,13 @@ The default UI language is English. Switch between **English** and **Türkçe** 
 | Main window | Preset manager | Settings |
 |---|---|---|
 | ![Main](artifacts/ui-main.png) | ![Presets](artifacts/ui-presets.png) | ![Settings](artifacts/ui-settings.png) |
-| ![Graph editor](artifacts/ui-graph-editor.png) | | |
+| ![Graph editor](artifacts/ui-graph-editor.png) | ![About](artifacts/ui-about.png) | |
 
 All screenshots are 1920×1080 native PNGs captured by the headless UI test (no upscaling).
+
+## Brand
+
+Stemline is the second app of the VokalEdit brand family, with its own blue → green identity (`#3FA9FF` → `#3EE08F`) on the shared dark palette. The app icon, title bar, header banner, every dialog header and the **About** window show the logo. Brand files live in `logo/`: `stemline-logo.svg`, `stemline-banner.svg`, `se-256.png`, `se-512.png`, `se-1024.png` and `stemline-banner.png`. The Windows exe icon (`src/Stemline.App/Assets/app.ico`) is generated from `se-256.png`.
 
 ## Data folders
 
@@ -166,6 +172,7 @@ Project layout:
 - `tests/Stemline.Core.Tests`: core/API/preset/output-layout tests
 - `tests/Stemline.UiSmokeTests`: headless UI and screenshot tests
 - `artifacts/`: 1920×1080 UI screenshots
+- `logo/`: Stemline logo and banner (SVG + PNG)
 
 ## Notes and limits
 

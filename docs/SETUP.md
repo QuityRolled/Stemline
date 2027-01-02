@@ -1,6 +1,8 @@
+<img src="../logo/se-128.png" width="64" alt="Stemline">
+
 # Stemline — installation and usage guide
 
-Stemline is a portable Windows 10/11 desktop app. It uses the MVSep API to separate songs with chains you build from MVSep's live model list.
+Stemline is a portable Windows 10/11 desktop app. It uses the MVSep API to separate songs with chains you build from MVSep's live model list. Stemline is the second app of the VokalEdit brand family (blue → green identity); the **About** button in the top bar shows the version and license.
 
 ## 1. Install
 

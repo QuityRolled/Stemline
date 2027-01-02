@@ -191,10 +191,17 @@ public sealed class GraphNodeViewModel : ObservableObject
         _modeKey = string.IsNullOrWhiteSpace(node.Mode) ? PresetGraph.EnsembleModeAverage : node.Mode.Trim();
         AccentBrush = Type switch
         {
-            GraphNodeType.Input => new SolidColorBrush(Color.Parse("#7aa7ff")),
-            GraphNodeType.Algorithm => new SolidColorBrush(Color.Parse("#ff9f5a")),
-            GraphNodeType.Ensemble => new SolidColorBrush(Color.Parse("#c58cff")),
-            _ => new SolidColorBrush(Color.Parse("#7ee8c1")),
+            GraphNodeType.Input => new SolidColorBrush(Color.Parse("#3FA9FF")),
+            GraphNodeType.Algorithm => new SolidColorBrush(Color.Parse("#3EE08F")),
+            GraphNodeType.Ensemble => new SolidColorBrush(Color.Parse("#9B8CFF")),
+            _ => new SolidColorBrush(Color.Parse("#F5C451")),
+        };
+        HeaderBrush = Type switch
+        {
+            GraphNodeType.Input => new SolidColorBrush(Color.Parse("#15314c")),
+            GraphNodeType.Algorithm => new SolidColorBrush(Color.Parse("#11352a")),
+            GraphNodeType.Ensemble => new SolidColorBrush(Color.Parse("#232348")),
+            _ => new SolidColorBrush(Color.Parse("#3a3020")),
         };
         InputPorts = new ObservableCollection<GraphPortViewModel>();
         OutputPorts = new ObservableCollection<GraphPortViewModel>();
@@ -242,6 +249,7 @@ public sealed class GraphNodeViewModel : ObservableObject
     public bool IsOutput => Type == GraphNodeType.Output;
     public bool IsEditable => !IsInput;
     public IBrush AccentBrush { get; }
+    public IBrush HeaderBrush { get; }
     public double Width => 236;
     public double Height { get; set; } = 140;
     public ObservableCollection<GraphPortViewModel> InputPorts { get; }
@@ -294,7 +302,7 @@ public sealed class GraphNodeViewModel : ObservableObject
     }
 
     public IBrush CardBorderBrush => _isSelected
-        ? new SolidColorBrush(Color.Parse("#ff7ab6"))
+        ? new SolidColorBrush(Color.Parse("#3FA9FF"))
         : new SolidColorBrush(Color.Parse("#2a3550"));
 
     public double CardBorderThickness => _isSelected ? 2 : 1;
@@ -580,14 +588,14 @@ public sealed class GraphNodeViewModel : ObservableObject
 
     public static IBrush PortBrush(string port) => port.Trim().ToLowerInvariant() switch
     {
-        "vocals" or "vocal" or "dry" => new SolidColorBrush(Color.Parse("#f5c451")),
-        "instrum" or "instrumental" => new SolidColorBrush(Color.Parse("#62d98b")),
-        "other" => new SolidColorBrush(Color.Parse("#ff9f5a")),
-        "drums" => new SolidColorBrush(Color.Parse("#7aa7ff")),
-        "bass" => new SolidColorBrush(Color.Parse("#c58cff")),
-        "piano" => new SolidColorBrush(Color.Parse("#5fd7e8")),
-        "guitar" => new SolidColorBrush(Color.Parse("#ff7ab6")),
-        "out" => new SolidColorBrush(Color.Parse("#b8c4e0")),
+        "vocals" or "vocal" or "dry" => new SolidColorBrush(Color.Parse("#F5C451")),
+        "instrum" or "instrumental" => new SolidColorBrush(Color.Parse("#3EE08F")),
+        "other" => new SolidColorBrush(Color.Parse("#A78BFA")),
+        "drums" => new SolidColorBrush(Color.Parse("#3FA9FF")),
+        "bass" => new SolidColorBrush(Color.Parse("#7C6CFF")),
+        "piano" => new SolidColorBrush(Color.Parse("#5FD7E8")),
+        "guitar" => new SolidColorBrush(Color.Parse("#D6E04A")),
+        "out" => new SolidColorBrush(Color.Parse("#B8C4E0")),
         _ => new SolidColorBrush(Color.Parse("#9aa8c8")),
     };
 }

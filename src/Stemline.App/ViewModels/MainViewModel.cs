@@ -18,9 +18,9 @@ public sealed record LanguageOption(string Code, string Label);
 
 public sealed class ServerTestRow
 {
-    private static readonly IBrush OkFg = new SolidColorBrush(Color.Parse("#7ee8c1"));
+    private static readonly IBrush OkFg = new SolidColorBrush(Color.Parse("#8FEEC4"));
     private static readonly IBrush OkBg = new SolidColorBrush(Color.Parse("#173a33"));
-    private static readonly IBrush FailFg = new SolidColorBrush(Color.Parse("#ff9eab"));
+    private static readonly IBrush FailFg = new SolidColorBrush(Color.Parse("#ff9aa2"));
     private static readonly IBrush FailBg = new SolidColorBrush(Color.Parse("#3d1f2a"));
 
     private readonly ConnectionTestResult _result;
@@ -49,8 +49,8 @@ public sealed class ServerTestRow
 public sealed partial class MainViewModel : ObservableObject
 {
     private static readonly IBrush MutedBrush = new SolidColorBrush(Color.Parse("#98a4c2"));
-    private static readonly IBrush WarningTextBrush = new SolidColorBrush(Color.Parse("#ffc08f"));
-    private static readonly IBrush SuccessTextBrush = new SolidColorBrush(Color.Parse("#7ee8c1"));
+    private static readonly IBrush WarningTextBrush = new SolidColorBrush(Color.Parse("#ffdf9e"));
+    private static readonly IBrush SuccessTextBrush = new SolidColorBrush(Color.Parse("#8FEEC4"));
 
     private readonly SettingsStore _settingsStore;
     private readonly PresetStore _presetStore;
@@ -79,6 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isOverlayOpen;
     private bool _isSettingsOpen;
     private bool _isPathOpen;
+    private bool _isAboutOpen;
     private bool _isApiKeyRevealed;
     private string _draftApiKey = "";
     private ServerRegion? _draftServer;
@@ -551,24 +552,24 @@ public sealed partial class MainViewModel : ObservableObject
     public InfoKind InfoBarKind => _infoBarKind;
     public IBrush InfoBarBackground => _infoBarKind switch
     {
-        InfoKind.Success => new SolidColorBrush(Color.Parse("#17322f")),
-        InfoKind.Warning => new SolidColorBrush(Color.Parse("#32281d")),
-        InfoKind.Error => new SolidColorBrush(Color.Parse("#331c26")),
-        _ => new SolidColorBrush(Color.Parse("#1b2940")),
+        InfoKind.Success => new SolidColorBrush(Color.Parse("#102a26")),
+        InfoKind.Warning => new SolidColorBrush(Color.Parse("#2f2a1c")),
+        InfoKind.Error => new SolidColorBrush(Color.Parse("#331c22")),
+        _ => new SolidColorBrush(Color.Parse("#152a42")),
     };
     public IBrush InfoBarBorder => _infoBarKind switch
     {
-        InfoKind.Success => new SolidColorBrush(Color.Parse("#2c6a5e")),
-        InfoKind.Warning => new SolidColorBrush(Color.Parse("#6a4a2a")),
-        InfoKind.Error => new SolidColorBrush(Color.Parse("#703246")),
-        _ => new SolidColorBrush(Color.Parse("#2f4770")),
+        InfoKind.Success => new SolidColorBrush(Color.Parse("#2b6659")),
+        InfoKind.Warning => new SolidColorBrush(Color.Parse("#665527")),
+        InfoKind.Error => new SolidColorBrush(Color.Parse("#70323d")),
+        _ => new SolidColorBrush(Color.Parse("#2f5a86")),
     };
     public IBrush InfoBarForeground => _infoBarKind switch
     {
-        InfoKind.Success => new SolidColorBrush(Color.Parse("#a6efdc")),
-        InfoKind.Warning => new SolidColorBrush(Color.Parse("#ffd0a6")),
-        InfoKind.Error => new SolidColorBrush(Color.Parse("#ffc2cd")),
-        _ => new SolidColorBrush(Color.Parse("#cbd5ee")),
+        InfoKind.Success => new SolidColorBrush(Color.Parse("#b9f6e0")),
+        InfoKind.Warning => new SolidColorBrush(Color.Parse("#ffe6a8")),
+        InfoKind.Error => new SolidColorBrush(Color.Parse("#ffb4ba")),
+        _ => new SolidColorBrush(Color.Parse("#cfe6ff")),
     };
 
     public void ShowInfo(string text, InfoKind kind)
@@ -649,6 +650,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         get => _isPathOpen;
         private set => SetProperty(ref _isPathOpen, value);
+    }
+
+    public bool IsAboutOpen
+    {
+        get => _isAboutOpen;
+        private set => SetProperty(ref _isAboutOpen, value);
     }
 
     public bool IsApiKeyRevealed
@@ -774,9 +781,22 @@ public sealed partial class MainViewModel : ObservableObject
         IsPathOpen = false;
         IsPresetsOpen = false;
         IsGraphEditorOpen = false;
+        IsAboutOpen = false;
         IsSettingsOpen = true;
         IsOverlayOpen = true;
         if (runTest) _ = TestConnectionsAsync();
+    }
+
+    public void OpenAbout()
+    {
+        if (IsRunning) return;
+        _testCts?.Cancel();
+        IsSettingsOpen = false;
+        IsPathOpen = false;
+        IsPresetsOpen = false;
+        IsGraphEditorOpen = false;
+        IsAboutOpen = true;
+        IsOverlayOpen = true;
     }
 
     public void OpenPathDialog(string? prefill)
@@ -790,6 +810,7 @@ public sealed partial class MainViewModel : ObservableObject
         PathDialogError = "";
         IsSettingsOpen = false;
         IsPresetsOpen = false;
+        IsAboutOpen = false;
         IsPathOpen = true;
         IsOverlayOpen = true;
     }
@@ -806,6 +827,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsSettingsOpen = false;
         IsPathOpen = false;
         IsPresetsOpen = false;
+        IsAboutOpen = false;
         SettingsError = "";
         PathDialogError = "";
     }

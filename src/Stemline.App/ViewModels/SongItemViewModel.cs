@@ -8,24 +8,24 @@ public sealed class SongItemViewModel : ObservableObject
 {
     private static readonly IBrush WaitingFg = new SolidColorBrush(Color.Parse("#b7c1db"));
     private static readonly IBrush WaitingBg = new SolidColorBrush(Color.Parse("#202941"));
-    private static readonly IBrush RunningFg = new SolidColorBrush(Color.Parse("#ffb1d3"));
-    private static readonly IBrush RunningBg = new SolidColorBrush(Color.Parse("#3b2335"));
-    private static readonly IBrush DoneFg = new SolidColorBrush(Color.Parse("#7ee8c1"));
+    private static readonly IBrush RunningFg = new SolidColorBrush(Color.Parse("#BFE4FF"));
+    private static readonly IBrush RunningBg = new SolidColorBrush(Color.Parse("#16395c"));
+    private static readonly IBrush DoneFg = new SolidColorBrush(Color.Parse("#8FEEC4"));
     private static readonly IBrush DoneBg = new SolidColorBrush(Color.Parse("#173a33"));
-    private static readonly IBrush ErrorFg = new SolidColorBrush(Color.Parse("#ff9eab"));
+    private static readonly IBrush ErrorFg = new SolidColorBrush(Color.Parse("#ff9aa2"));
     private static readonly IBrush ErrorBg = new SolidColorBrush(Color.Parse("#3d1f2a"));
-    private static readonly IBrush CancelledFg = new SolidColorBrush(Color.Parse("#ffc08f"));
-    private static readonly IBrush CancelledBg = new SolidColorBrush(Color.Parse("#3a2e24"));
+    private static readonly IBrush CancelledFg = new SolidColorBrush(Color.Parse("#cbd5ee"));
+    private static readonly IBrush CancelledBg = new SolidColorBrush(Color.Parse("#252f47"));
 
     private static readonly IBrush TextMuted = new SolidColorBrush(Color.Parse("#98a4c2"));
     private static readonly IBrush TextInfo = new SolidColorBrush(Color.Parse("#cbd5ee"));
-    private static readonly IBrush TextAccent = new SolidColorBrush(Color.Parse("#ffb27a"));
-    private static readonly IBrush TextDanger = new SolidColorBrush(Color.Parse("#ff9eab"));
-    private static readonly IBrush TextSuccess = new SolidColorBrush(Color.Parse("#7ee8c1"));
+    private static readonly IBrush TextAccent = new SolidColorBrush(Color.Parse("#7CC7FF"));
+    private static readonly IBrush TextDanger = new SolidColorBrush(Color.Parse("#ff9aa2"));
+    private static readonly IBrush TextSuccess = new SolidColorBrush(Color.Parse("#8FEEC4"));
     private static readonly IBrush CardIdleBorder = new SolidColorBrush(Color.Parse("#222c45"));
-    private static readonly IBrush CardSelectedBorder = new SolidColorBrush(Color.Parse("#ff7ab6"));
+    private static readonly IBrush CardSelectedBorder = new SolidColorBrush(Color.Parse("#3FA9FF"));
     private static readonly IBrush CardIdleBackground = new SolidColorBrush(Color.Parse("#151c2d"));
-    private static readonly IBrush CardSelectedBackground = new SolidColorBrush(Color.Parse("#1a2236"));
+    private static readonly IBrush CardSelectedBackground = new SolidColorBrush(Color.Parse("#16253c"));
 
     private readonly string? _savedNote;
     private string? _vocalPath;
