@@ -10,6 +10,7 @@ using Stemline.Core;
 using Xunit;
 
 [assembly: AvaloniaTestApplication(typeof(Stemline.UiSmokeTests.PreviewAppBuilder))]
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace Stemline.UiSmokeTests;
 
@@ -203,7 +204,7 @@ public sealed class MainWindowPreviewTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(vm.IsAboutOpen);
             Assert.Equal("About", vm.Loc.AboutButton);
-            Assert.Contains("1.4.0", vm.Loc.AboutVersion);
+            Assert.Contains("1.5.0", vm.Loc.AboutVersion);
             Assert.NotEmpty(vm.Loc.AboutBrandNote);
             frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
